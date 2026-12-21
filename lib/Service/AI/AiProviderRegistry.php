@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\CookNest\Service\AI;
+
+use OCA\CookNest\Exception\ImportException;
+use OCA\CookNest\Service\SettingsService;
+
+final class AiProviderRegistry {
+    /** @var list<AiProviderInterface> */
+    private array $providers;
+
+    public function __construct(
+        NextcloudTaskProvider $nextcloud,
+        OpenAiCompatibleProvider $openAi,
+        AnthropicProvider $anthropic,
+        GeminiProvider $gemini,
+        private SettingsService $settings,
+    ) {
+        $this->providers = [$nextcloud, $openAi, $anthropic, $gemini];
+    }
+
+    /** @return array<string, mixed> */
+    public function extract(string $userId, string $text, string $language, ?string $providerOverride = null, array $taxonomy = [], int $minTimeout = 0): array {
+        $config = $this->settings->ai($userId);
+        $config['timeout'] = max((int)($config['timeout'] ?? 90), $minTimeout);
+        $providerId = $providerOverride !== null && $providerOverride !== '' ? $providerOverride : (string)$config['provider'];
+        if ($providerId === 'disabled') {
+            throw new ImportException('AI extraction is disabled');
+        }
+        $config['provider'] = $providerId;
+        $config['userId'] = $userId;
+        $config['taxonomy'] = $taxonomy;
+        foreach ($this->providers as $provider) {
+            if ($provider->supports($providerId)) {
+                return $provider->extractRecipe($text, $language, $config);
+            }
+        }
+        throw new ImportException('Unsupported AI provider: ' . $providerId);
+    }
+
+    /** @param list<array<string, mixed>> $recipes @param array<string, mixed> $preferences @return array<string, mixed> */
+    public function plan(string $userId, array $recipes, string $from, string $to, array $preferences): array {
+        $config = $this->settings->ai($userId);
+        $providerId = (string)$config['provider'];
+        if ($providerId === 'disabled') {
+            throw new ImportException('AI meal planning is disabled');
+        }
+        $config['userId'] = $userId;
+        foreach ($this->providers as $provider) {
+            if ($provider->supports($providerId)) {
+                $config['planner'] = ['recipes' => $recipes, 'from' => $from, 'to' => $to, 'preferences' => $preferences];
+                return $provider->extractRecipe('', 'it', $config);
+            }
+        }
+        throw new ImportException('Unsupported AI provider: ' . $providerId);
+    }
+
+    /** @param array<string, mixed> $recipe @return array<string, mixed> */
+    public function refine(string $userId, array $recipe, string $language, array $taxonomy = [], ?string $providerOverride = null): array {
+        $config = $this->settings->ai($userId);
+        $providerId = $providerOverride !== null && $providerOverride !== '' ? $providerOverride : (string)$config['provider'];
+        if ($providerId === 'disabled') {
+            throw new ImportException('AI refinement is disabled');
+        }
+        $config['provider'] = $providerId;
+        $config['userId'] = $userId;
+        $config['refinement'] = $recipe;
+        $config['taxonomy'] = $taxonomy;
+        foreach ($this->providers as $provider) {
+            if ($provider->supports($providerId)) {
+                return $provider->extractRecipe('', $language, $config);
+            }
+        }
+        throw new ImportException('Unsupported AI provider: ' . $providerId);
+    }
+
+    /** @param array<string, mixed> $recipe @return array<string, mixed> */
+    public function refineImport(string $userId, array $recipe, string $language, array $taxonomy = [], ?string $providerOverride = null, ?string $source = null, int $minTimeout = 0): array {
+        $config = $this->settings->ai($userId);
+        $config['timeout'] = max((int)($config['timeout'] ?? 90), $minTimeout);
+        $providerId = $providerOverride !== null && $providerOverride !== '' ? $providerOverride : (string)$config['provider'];
+        if ($providerId === 'disabled') {
+            throw new ImportException('AI refinement is disabled');
+        }
+        $config['provider'] = $providerId;
+        $config['userId'] = $userId;
+        $config['importRefinement'] = ['recipe' => $recipe, 'source' => mb_substr(trim((string)$source), 0, 120000)];
+        $config['taxonomy'] = $taxonomy;
+        foreach ($this->providers as $provider) {
+            if ($provider->supports($providerId)) {
+                return $provider->extractRecipe('', $language, $config);
+            }
+        }
+        throw new ImportException('Unsupported AI provider: ' . $providerId);
+    }
+
+    /** @param list<array<string, mixed>> $recipes @return array<string, mixed> */
+    public function answer(string $userId, string $question, array $recipes, string $language): array {
+        $config = $this->settings->ai($userId);
+        $providerId = (string)$config['provider'];
+        if ($providerId === 'disabled') {
+            throw new ImportException('The cookbook assistant requires an enabled AI provider');
+        }
+        $config['userId'] = $userId;
+        $config['assistant'] = ['question' => $question, 'recipes' => $recipes];
+        foreach ($this->providers as $provider) {
+            if ($provider->supports($providerId)) {
+                return $provider->extractRecipe('', $language, $config);
+            }
+        }
+        throw new ImportException('Unsupported AI provider: ' . $providerId);
+    }
+}

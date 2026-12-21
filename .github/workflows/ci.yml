@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mbstring, gd, intl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: composer install --no-interaction
+      - run: find lib tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php tests/smoke.php
+      - run: vendor/bin/phpunit -c tests/phpunit.xml
+      - run: npm ci
+      - run: npx vue-tsc --noEmit
+      - run: npm run build

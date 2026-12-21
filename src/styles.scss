@@ -1,0 +1,138 @@
+// CookNest design tokens. Built on top of Nextcloud's theme variables so that
+// light/dark mode and high-contrast themes keep working, plus a warm accent.
+#content-vue,
+#cooknest,
+#cooknest-public {
+	--cn-accent: #c8553d;
+	--cn-accent-soft: color-mix(in srgb, var(--cn-accent) 14%, transparent);
+	--cn-accent-text: #fff;
+	--cn-herb: #4f7a4a;
+	--cn-herb-soft: color-mix(in srgb, var(--cn-herb) 16%, transparent);
+	--cn-radius: 18px;
+	--cn-radius-sm: 12px;
+	--cn-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 24px rgba(0, 0, 0, .06);
+	--cn-shadow-hover: 0 2px 4px rgba(0, 0, 0, .08), 0 14px 36px rgba(0, 0, 0, .12);
+}
+
+.cn-page {
+	max-width: 1280px;
+	margin: 0 auto;
+	padding: 28px clamp(16px, 4vw, 48px) 64px;
+	box-sizing: border-box;
+}
+
+.cn-page-header {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 16px;
+	flex-wrap: wrap;
+	margin: 0 0 24px 44px; // leave room for the navigation toggle
+
+	h1 {
+		font-size: clamp(26px, 3vw, 34px);
+		font-weight: 700;
+		line-height: 1.15;
+		margin: 0;
+	}
+
+	p {
+		color: var(--color-text-maxcontrast);
+		margin: 6px 0 0;
+	}
+
+	@media (min-width: 1024px) {
+		margin-left: 0;
+	}
+}
+
+.cn-eyebrow {
+	text-transform: uppercase;
+	letter-spacing: .08em;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--cn-accent);
+}
+
+.cn-card {
+	background: var(--color-main-background);
+	border: 1px solid var(--color-border);
+	border-radius: var(--cn-radius);
+	box-shadow: var(--cn-shadow);
+}
+
+.cn-section {
+	margin-top: 32px;
+
+	> h2 {
+		font-size: 20px;
+		font-weight: 700;
+		margin: 0 0 14px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+}
+
+.cn-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 20px;
+}
+
+.cn-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+	font-size: 13px;
+	line-height: 22px;
+	white-space: nowrap;
+
+	&--accent {
+		background: var(--cn-accent-soft);
+		color: var(--cn-accent);
+		font-weight: 600;
+	}
+
+	&--herb {
+		background: var(--cn-herb-soft);
+		color: var(--cn-herb);
+		font-weight: 600;
+	}
+}
+
+button.cn-chip {
+	border: 1px solid transparent;
+	cursor: pointer;
+	min-height: 0;
+	margin: 0;
+
+	&.active {
+		background: var(--cn-accent);
+		color: var(--cn-accent-text);
+	}
+}
+
+.cn-muted {
+	color: var(--color-text-maxcontrast);
+}
+
+.cn-placeholder-image {
+	display: grid;
+	place-items: center;
+	background:
+		radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--cn-accent) 22%, transparent), transparent 60%),
+		radial-gradient(circle at 80% 90%, color-mix(in srgb, var(--cn-herb) 22%, transparent), transparent 55%),
+		var(--color-background-dark);
+	color: var(--cn-accent);
+	font-weight: 800;
+}
+
+@media print {
+	.app-navigation, .cn-no-print { display: none !important; }
+}

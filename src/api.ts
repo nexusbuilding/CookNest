@@ -1,0 +1,85 @@
+import axios from '@nextcloud/axios'
+import { generateOcsUrl, generateUrl } from '@nextcloud/router'
+import type { DashboardStats, ImportPreview, Meal, Recipe, ShoppingItem, ShoppingList, Taxonomy } from './types'
+
+/** All JSON endpoints live under the versioned OCS API that mobile clients use as well. */
+const base = generateOcsUrl('/apps/cooknest/api/v1')
+
+type OcsEnvelope<T> = { ocs: { meta: unknown, data: T } }
+
+export class ApiError extends Error {
+	constructor(message: string, public status: number, public errors: Record<string, string> = {}) {
+		super(message)
+	}
+}
+
+async function call<T>(method: 'get' | 'post' | 'put' | 'delete', path: string, data?: unknown, params?: Record<string, unknown>): Promise<T> {
+	try {
+		const response = await axios.request<OcsEnvelope<T>>({
+			method,
+			url: base + path,
+			data,
+			params,
+			headers: { 'OCS-APIRequest': 'true', Accept: 'application/json' },
+		})
+		return response.data.ocs.data
+	} catch (error: unknown) {
+		const res = (error as { response?: { status: number, data?: OcsEnvelope<{ error?: string, errors?: Record<string, string> }> } }).response
+		const payload = res?.data?.ocs?.data
+		throw new ApiError(payload?.error ?? (error as Error).message, res?.status ?? 0, payload?.errors ?? {})
+	}
+}
+
+export const mediaUrl = (imagePath?: string | null): string | null => {
+	if (!imagePath) return null
+	const match = /^media:(\d+)$/.exec(imagePath)
+	if (match) return generateUrl('/apps/cooknest/media/{id}', { id: match[1] })
+	return /^https?:\/\//i.test(imagePath) ? imagePath : null
+}
+
+export const exportUrl = (id: number, format: string): string => generateUrl('/apps/cooknest/recipes/{id}/export/{format}', { id, format })
+
+export const api = {
+	stats: () => call<DashboardStats>('get', '/stats'),
+
+	recipes: (params: Record<string, unknown> = {}) => call<{ recipes: Recipe[] }>('get', '/recipes', undefined, params).then(r => r.recipes),
+	recipe: (id: number) => call<{ recipe: Recipe }>('get', `/recipes/${id}`).then(r => r.recipe),
+	createRecipe: (recipe: Recipe) => call<{ recipe: Recipe }>('post', '/recipes', { recipe }).then(r => r.recipe),
+	updateRecipe: (id: number, recipe: Partial<Recipe>) => call<{ recipe: Recipe }>('put', `/recipes/${id}`, { recipe }).then(r => r.recipe),
+	deleteRecipe: (id: number) => call('delete', `/recipes/${id}`),
+	setFavorite: (id: number, favorite: boolean) => call('post', `/recipes/${id}/favorite`, { favorite }),
+	markCooked: (id: number) => call('post', `/recipes/${id}/cooked`),
+	uploadMedia: (id: number, file: File, kind = 'image') => {
+		const form = new FormData()
+		form.append('file', file)
+		form.append('kind', kind)
+		return call<{ media: unknown }>('post', `/recipes/${id}/media`, form)
+	},
+
+	taxonomy: () => call<Taxonomy>('get', '/taxonomy'),
+
+	importPreview: (kind: string, payload: Record<string, unknown>, useAi = false) => call<ImportPreview>('post', '/import/preview', { kind, payload, useAi }),
+	importFile: (file: File, language: string, useAi = false) => {
+		const form = new FormData()
+		form.append('file', file)
+		form.append('language', language)
+		form.append('useAi', useAi ? '1' : '0')
+		return call<ImportPreview>('post', '/import/file', form)
+	},
+
+	meals: (from: string, to: string) => call<{ meals: Meal[] }>('get', '/planner', undefined, { from, to }).then(r => r.meals),
+	createMeal: (meal: Partial<Meal>) => call<{ meal: Meal }>('post', '/planner', { meal }).then(r => r.meal),
+	updateMeal: (id: number, meal: Partial<Meal>) => call<{ meal: Meal }>('put', `/planner/${id}`, { meal }).then(r => r.meal),
+	deleteMeal: (id: number) => call('delete', `/planner/${id}`),
+
+	shoppingLists: () => call<{ lists: ShoppingList[] }>('get', '/shopping').then(r => r.lists),
+	shoppingList: (id: number) => call<{ list: ShoppingList }>('get', `/shopping/${id}`).then(r => r.list),
+	createShoppingList: (name: string, recipes: Array<{ recipeId: number, servings: number }> = []) => call<{ list: ShoppingList }>('post', '/shopping', { name, recipes }).then(r => r.list),
+	addRecipesToList: (id: number, recipes: Array<{ recipeId: number, servings: number }>) => call<{ list: ShoppingList }>('post', `/shopping/${id}/recipes`, { recipes }).then(r => r.list),
+	addShoppingItem: (id: number, item: Partial<ShoppingItem>) => call<{ item: ShoppingItem }>('post', `/shopping/${id}/items`, { item }).then(r => r.item),
+	updateShoppingItem: (listId: number, itemId: number, item: Partial<ShoppingItem>) => call<{ item: ShoppingItem }>('put', `/shopping/${listId}/items/${itemId}`, { item }).then(r => r.item),
+	deleteShoppingList: (id: number) => call('delete', `/shopping/${id}`),
+
+	settings: () => call<{ settings: Record<string, unknown> }>('get', '/settings'),
+	saveSettings: (settings: Record<string, unknown>) => call<{ settings: Record<string, unknown> }>('put', '/settings', { settings }),
+}
