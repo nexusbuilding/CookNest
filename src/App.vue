@@ -20,6 +20,9 @@
 				<NcAppNavigationItem :name="tr('Favorites')" :to="{ name: 'favorites' }">
 					<template #icon><Heart :size="20" /></template>
 				</NcAppNavigationItem>
+				<NcAppNavigationItem :name="tr('Kitchen assistant')" :to="{ name: 'assistant' }">
+					<template #icon><CreationOutline :size="20" /></template>
+				</NcAppNavigationItem>
 				<NcAppNavigationItem :name="tr('Import')" :to="{ name: 'import' }">
 					<template #icon><DownloadOutline :size="20" /></template>
 				</NcAppNavigationItem>
@@ -61,6 +64,7 @@ import BookOpenPageVariant from 'vue-material-design-icons/BookOpenPageVariant.v
 import CalendarWeek from 'vue-material-design-icons/CalendarWeek.vue'
 import CartOutline from 'vue-material-design-icons/CartOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
+import CreationOutline from 'vue-material-design-icons/CreationOutline.vue'
 import DownloadOutline from 'vue-material-design-icons/DownloadOutline.vue'
 import Heart from 'vue-material-design-icons/Heart.vue'
 import Home from 'vue-material-design-icons/Home.vue'

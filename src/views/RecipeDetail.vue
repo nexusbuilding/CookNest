@@ -40,6 +40,10 @@
 							<template #icon><CalendarPlus :size="20" /></template>
 							{{ tr('Plan') }}
 						</NcButton>
+						<NcButton variant="secondary" @click="showAssistant = true">
+							<template #icon><CreationOutline :size="20" /></template>
+							{{ tr('Ask') }}
+						</NcButton>
 						<NcActions :aria-label="tr('More actions')">
 							<NcActionRouter :to="{ name: 'recipe-edit', params: { id } }">
 								<template #icon><Pencil :size="20" /></template>
@@ -132,6 +136,11 @@
 		</template>
 
 		<AddToListDialog v-if="showList && recipe" :recipe-ids="[id]" :servings="servings" @close="showList = false" @added="showList = false" />
+		<NcDialog v-if="showAssistant && recipe" :name="tr('Kitchen assistant')" size="normal" @closing="showAssistant = false">
+			<div class="cn-detail__assistant">
+				<AssistantChat :recipe-id="id" :recipe-title="recipe.title" compact />
+			</div>
+		</NcDialog>
 		<PlanDialog v-if="showPlan && recipe" :recipe-id="id" :servings="servings" @close="showPlan = false" @added="showPlan = false" />
 	</div>
 </template>
@@ -145,10 +154,12 @@ import NcActionLink from '@nextcloud/vue/components/NcActionLink'
 import NcActionRouter from '@nextcloud/vue/components/NcActionRouter'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import CalendarPlus from 'vue-material-design-icons/CalendarPlus.vue'
 import CartPlus from 'vue-material-design-icons/CartPlus.vue'
 import Check from 'vue-material-design-icons/Check.vue'
+import CreationOutline from 'vue-material-design-icons/CreationOutline.vue'
 import ChefHat from 'vue-material-design-icons/ChefHat.vue'
 import DownloadOutline from 'vue-material-design-icons/DownloadOutline.vue'
 import Fire from 'vue-material-design-icons/Fire.vue'
@@ -161,6 +172,7 @@ import Printer from 'vue-material-design-icons/Printer.vue'
 import TimerOutline from 'vue-material-design-icons/TimerOutline.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import AddToListDialog from '../components/AddToListDialog.vue'
+import AssistantChat from '../components/AssistantChat.vue'
 import PlanDialog from '../components/PlanDialog.vue'
 import { api, exportUrl, mediaUrl } from '../api'
 import type { Ingredient, Recipe } from '../types'
@@ -174,6 +186,7 @@ const servings = ref(1)
 const checked = reactive(new Set<Ingredient>())
 const showList = ref(false)
 const showPlan = ref(false)
+const showAssistant = ref(false)
 
 const image = computed(() => mediaUrl(recipe.value?.imagePath))
 const factor = computed(() => servings.value / Math.max(1, recipe.value?.servings ?? 1))
@@ -274,6 +287,8 @@ async function remove() {
 	.cn-fact__label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-maxcontrast); }
 	.cn-fact__value { font-size: 18px; font-weight: 700; margin-top: 2px; }
 }
+
+.cn-detail__assistant { height: min(70vh, 640px); display: flex; flex-direction: column; padding-bottom: 12px; }
 
 .cn-detail__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cn-heart { color: #e0435b; }

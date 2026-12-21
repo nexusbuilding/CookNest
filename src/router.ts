@@ -12,6 +12,7 @@ export default createRouter({
 		{ path: '/recipes/:id(\\d+)/edit', name: 'recipe-edit', component: () => import('./views/RecipeEditor.vue'), props: r => ({ id: Number(r.params.id) }) },
 		{ path: '/recipes/:id(\\d+)/cook', name: 'cook', component: () => import('./views/CookMode.vue'), props: r => ({ id: Number(r.params.id) }) },
 		{ path: '/import', name: 'import', component: () => import('./views/ImportView.vue') },
+		{ path: '/assistant', name: 'assistant', component: () => import('./views/AssistantView.vue') },
 		{ path: '/planner', name: 'planner', component: () => import('./views/PlannerView.vue') },
 		{ path: '/shopping', name: 'shopping', component: () => import('./views/ShoppingView.vue') },
 		{ path: '/shopping/:id(\\d+)', name: 'shopping-list', component: () => import('./views/ShoppingView.vue'), props: r => ({ id: Number(r.params.id) }) },

@@ -19,9 +19,15 @@ final class AssistantController extends BaseController {
     #[NoAdminRequired]
     #[ApiRoute(verb: 'POST', url: '/api/v1/assistant/chat')]
     public function chat(): DataResponse {
-        return $this->respond(fn (): array => ['response' => $this->assistant->answer(
-            (string)$this->request->getParam('question', ''),
-            (string)$this->request->getParam('language', 'it'),
-        )]);
+        return $this->respond(function (): array {
+            $history = $this->request->getParam('history', []);
+            $recipeId = $this->request->getParam('recipeId', null);
+            return ['response' => $this->assistant->answer(
+                (string)$this->request->getParam('question', ''),
+                (string)$this->request->getParam('language', 'de'),
+                is_array($history) ? array_values($history) : [],
+                is_numeric($recipeId) ? (int)$recipeId : null,
+            )];
+        });
     }
 }

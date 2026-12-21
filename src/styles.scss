@@ -1,8 +1,7 @@
 // CookNest design tokens. Built on top of Nextcloud's theme variables so that
 // light/dark mode and high-contrast themes keep working, plus a warm accent.
-#content-vue,
-#cooknest,
-#cooknest-public {
+// Defined on :root because dialogs and cook mode are teleported to <body>.
+:root {
 	--cn-accent: #c8553d;
 	--cn-accent-soft: color-mix(in srgb, var(--cn-accent) 14%, transparent);
 	--cn-accent-text: #fff;

@@ -1,6 +1,6 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
-import type { DashboardStats, ImportPreview, Meal, Recipe, ShoppingItem, ShoppingList, Taxonomy } from './types'
+import type { AssistantAnswer, AssistantTurn, DashboardStats, ImportPreview, Meal, Recipe, ShoppingItem, ShoppingList, Taxonomy } from './types'
 
 /** All JSON endpoints live under the versioned OCS API that mobile clients use as well. */
 const base = generateOcsUrl('/apps/cooknest/api/v1')
@@ -79,6 +79,13 @@ export const api = {
 	addShoppingItem: (id: number, item: Partial<ShoppingItem>) => call<{ item: ShoppingItem }>('post', `/shopping/${id}/items`, { item }).then(r => r.item),
 	updateShoppingItem: (listId: number, itemId: number, item: Partial<ShoppingItem>) => call<{ item: ShoppingItem }>('put', `/shopping/${listId}/items/${itemId}`, { item }).then(r => r.item),
 	deleteShoppingList: (id: number) => call('delete', `/shopping/${id}`),
+
+	assistant: (question: string, history: AssistantTurn[] = [], recipeId?: number) => call<{ response: AssistantAnswer }>('post', '/assistant/chat', {
+		question,
+		history,
+		recipeId,
+		language: (document.documentElement.lang || 'de').slice(0, 2),
+	}).then(r => r.response),
 
 	settings: () => call<{ settings: Record<string, unknown> }>('get', '/settings'),
 	saveSettings: (settings: Record<string, unknown>) => call<{ settings: Record<string, unknown> }>('put', '/settings', { settings }),

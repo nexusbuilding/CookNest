@@ -5,6 +5,11 @@
 				<span class="cn-eyebrow">{{ todayLabel }}</span>
 				<h1>{{ greeting() }}{{ userName ? `, ${userName}` : '' }}</h1>
 				<p class="cn-muted">{{ tr('What would you like to cook today?') }}</p>
+				<form class="cn-hero__ask" @submit.prevent="ask">
+					<CreationOutline :size="20" />
+					<input v-model="question" type="text" :placeholder="tr('Ask the kitchen assistant, e.g. “What can I make with leftover rice?”')" :aria-label="tr('Ask the kitchen assistant')">
+					<NcButton type="submit" variant="primary" :disabled="!question.trim()" :aria-label="tr('Send')"><template #icon><Send :size="18" /></template></NcButton>
+				</form>
 				<div class="cn-hero__actions">
 					<NcButton variant="primary" :disabled="!stats?.recipeCount" @click="surprise">
 						<template #icon><Dice5 :size="20" /></template>
@@ -103,6 +108,8 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import BookOpenPageVariant from 'vue-material-design-icons/BookOpenPageVariant.vue'
 import ChefHat from 'vue-material-design-icons/ChefHat.vue'
 import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
+import CreationOutline from 'vue-material-design-icons/CreationOutline.vue'
+import Send from 'vue-material-design-icons/Send.vue'
 import Dice5 from 'vue-material-design-icons/Dice5.vue'
 import DownloadOutline from 'vue-material-design-icons/DownloadOutline.vue'
 import Heart from 'vue-material-design-icons/Heart.vue'
@@ -115,6 +122,8 @@ const router = useRouter()
 const stats = ref<DashboardStats | null>(null)
 const todayMeals = ref<Meal[]>([])
 const loading = ref(true)
+const question = ref('')
+const ask = () => router.push({ name: 'assistant', query: { q: question.value.trim() } })
 const userName = getCurrentUser()?.displayName?.split(' ')[0] ?? ''
 const todayLabel = computed(() => new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }))
 
@@ -157,6 +166,32 @@ async function surprise() {
 		font-weight: 800;
 		margin: 6px 0 4px;
 		line-height: 1.1;
+	}
+
+	&__ask {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 18px;
+		padding: 4px 4px 4px 14px;
+		border-radius: 999px;
+		background: var(--color-main-background);
+		border: 2px solid var(--color-border-dark);
+		color: var(--cn-accent);
+		max-width: 560px;
+
+		&:focus-within { border-color: var(--cn-accent); }
+
+		input {
+			flex: 1;
+			border: none !important;
+			box-shadow: none !important;
+			outline: none !important;
+			background: transparent;
+			margin: 0;
+			font-size: 15px;
+			min-width: 0;
+		}
 	}
 
 	&__actions {

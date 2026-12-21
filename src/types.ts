@@ -86,3 +86,6 @@ export interface DashboardStats {
 }
 
 export type Taxonomy = Record<string, NamedEntity[] | string[]>
+
+export interface AssistantTurn { role: 'user' | 'assistant', text: string }
+export interface AssistantAnswer { answer: string, recommendations: Array<{ recipe: Recipe & { id: number }, reason: string }> }

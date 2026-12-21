@@ -6,10 +6,39 @@ namespace OCA\CookNest\Service\AI;
 
 final class AiPromptFactory {
     /** @param list<array<string, mixed>> $recipes */
-    public function assistant(string $question, array $recipes, string $language): string {
-        $catalog = json_encode($recipes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    /** @param array<string, mixed> $assistant */
+    public function assistantFromConfig(array $assistant, string $language): string {
+        return $this->assistant(
+            (string)($assistant['question'] ?? ''),
+            (array)($assistant['recipes'] ?? []),
+            $language,
+            (array)($assistant['history'] ?? []),
+            is_array($assistant['focus'] ?? null) ? $assistant['focus'] : null,
+        );
+    }
+
+    /**
+     * @param list<array<string, mixed>> $recipes compact catalog of the user's recipes
+     * @param list<array{role:string,text:string}> $history previous turns, oldest first
+     * @param array<string, mixed>|null $focus full recipe the user is currently cooking or viewing
+     */
+    public function assistant(string $question, array $recipes, string $language, array $history = [], ?array $focus = null): string {
+        $flags = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+        $catalog = json_encode($recipes, $flags);
         $schema = '{"answer":"string","recommendations":[{"recipeId":1,"reason":"string"}]}';
-        return "You are CookNest's cookbook assistant. Answer the user's question using only the supplied recipe catalog. You may give practical cooking advice, but never claim that a recipe, ingredient, quantity, allergen, time, or dietary property exists unless it is present in the catalog. When ingredients are available, recommend recipes that use the greatest useful overlap; clearly mention important missing ingredients. Do not invent recipe IDs. Keep the answer concise, helpful, and in {$language}. Return only valid JSON without Markdown using exactly this shape: {$schema}. Include at most 8 recommendations and only recipeId values from the catalog.\n\nUSER QUESTION:\n{$question}\n\nRECIPE CATALOG:\n{$catalog}";
+        $conversation = '';
+        foreach (array_slice($history, -8) as $turn) {
+            $role = ($turn['role'] ?? '') === 'assistant' ? 'ASSISTANT' : 'USER';
+            $conversation .= $role . ': ' . mb_substr(trim((string)($turn['text'] ?? '')), 0, 1500) . "\n";
+        }
+        $focusBlock = '';
+        $focusRule = '';
+        if ($focus !== null) {
+            $focusBlock = "\n\nCURRENT RECIPE (the user is viewing or cooking this right now):\n" . json_encode($focus, $flags);
+            $focusRule = ' The user is working with CURRENT RECIPE: answer questions about it directly and practically (substitutions, scaling, techniques, timing, troubleshooting, what to do next, side dishes, storage, allergens). For substitutions and general cooking knowledge you may use reliable culinary knowledge beyond the catalog, but say clearly when something is a suggestion rather than part of the recipe.';
+        }
+        $previous = $conversation !== '' ? "\n\nPREVIOUS CONVERSATION:\n" . $conversation : '';
+        return "You are CookNest's friendly kitchen assistant, an experienced home cook who helps the user decide what to cook and how to cook it. Use the supplied recipe catalog to recommend the user's own recipes; never claim that a recipe, ingredient, quantity, allergen, time, or dietary property exists in the catalog unless it is present. When the user lists ingredients they have, recommend recipes with the greatest useful overlap and mention important missing ingredients. General cooking advice (techniques, substitutions, food safety, pairing) is welcome and may draw on common culinary knowledge.{$focusRule} Do not invent recipe IDs. Keep the answer concise and warm, use short paragraphs or simple '- ' bullet lines, no Markdown headings. Answer in the language with code {$language}. Return only valid JSON without Markdown fences using exactly this shape: {$schema}. Include at most 6 recommendations and only recipeId values from the catalog; use an empty list when none fit.{$previous}\n\nUSER QUESTION:\n{$question}{$focusBlock}\n\nRECIPE CATALOG:\n{$catalog}";
     }
 
     /** @param array<string, mixed> $recipe */

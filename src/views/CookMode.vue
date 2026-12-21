@@ -9,7 +9,11 @@
 				<span class="cn-eyebrow">{{ tr('Cook mode') }}</span>
 				<strong>{{ recipe?.title }}</strong>
 			</div>
-			<NcButton :variant="showIngredients ? 'primary' : 'secondary'" @click="showIngredients = !showIngredients">
+			<NcButton :variant="showAssistant ? 'primary' : 'secondary'" @click="showAssistant = !showAssistant; showIngredients = false">
+				<template #icon><CreationOutline :size="20" /></template>
+				<span class="cn-hide-small">{{ tr('Assistant') }}</span>
+			</NcButton>
+			<NcButton :variant="showIngredients ? 'primary' : 'secondary'" @click="showIngredients = !showIngredients; showAssistant = false">
 				<template #icon><FormatListChecks :size="20" /></template>
 				<span class="cn-hide-small">{{ tr('Ingredients') }}</span>
 			</NcButton>
@@ -19,7 +23,7 @@
 		</div>
 
 		<NcLoadingIcon v-if="!recipe" :size="48" class="cn-cook__loading" />
-		<main v-else class="cn-cook__main">
+		<main v-else class="cn-cook__main" :class="{ 'with-drawer': showAssistant || showIngredients }">
 			<div v-if="!finished" :key="current" class="cn-cook__step">
 				<span class="cn-cook__count">{{ tr('Step {n} of {total}', { n: current + 1, total }) }}</span>
 				<p class="cn-cook__text">{{ step?.text }}</p>
@@ -59,6 +63,10 @@
 			</ul>
 		</aside>
 
+		<aside v-if="showAssistant && recipe" class="cn-cook__drawer cn-cook__drawer--chat">
+			<AssistantChat :recipe-id="id" :recipe-title="recipe.title" compact />
+		</aside>
+
 		<div v-if="timers.length" class="cn-cook__timers">
 			<div v-for="timer in timers" :key="timer.id" class="cn-timer" :class="{ ringing: timer.remaining <= 0 }">
 				<span class="cn-timer__label">{{ timer.label }}</span>
@@ -94,11 +102,13 @@ import ChefHat from 'vue-material-design-icons/ChefHat.vue'
 import ChevronLeft from 'vue-material-design-icons/ChevronLeft.vue'
 import ChevronRight from 'vue-material-design-icons/ChevronRight.vue'
 import Close from 'vue-material-design-icons/Close.vue'
+import CreationOutline from 'vue-material-design-icons/CreationOutline.vue'
 import Fire from 'vue-material-design-icons/Fire.vue'
 import FormatListChecks from 'vue-material-design-icons/FormatListChecks.vue'
 import Pause from 'vue-material-design-icons/Pause.vue'
 import Play from 'vue-material-design-icons/Play.vue'
 import TimerOutline from 'vue-material-design-icons/TimerOutline.vue'
+import AssistantChat from '../components/AssistantChat.vue'
 import { api } from '../api'
 import type { Recipe } from '../types'
 import { formatClock, tr } from '../utils/format'
@@ -113,6 +123,7 @@ const recipe = ref<Recipe | null>(null)
 const current = ref(0)
 const finished = ref(false)
 const showIngredients = ref(false)
+const showAssistant = ref(false)
 const markedCooked = ref(false)
 const done = reactive(new Set<number>())
 const timers = ref<Timer[]>([])
@@ -141,6 +152,7 @@ function leave() {
 	router.push({ name: 'recipe', params: { id: props.id } })
 }
 function onKey(e: KeyboardEvent) {
+	if ((e.target as HTMLElement)?.closest('textarea, input')) return
 	if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next() }
 	if (e.key === 'ArrowLeft') prev()
 	if (e.key === 'Escape') leave()
@@ -262,6 +274,10 @@ onBeforeUnmount(() => {
 		padding: 24px clamp(20px, 6vw, 96px);
 	}
 
+	&__main.with-drawer {
+		@media (min-width: 1000px) { padding-right: 480px; }
+	}
+
 	&__step {
 		max-width: 900px;
 		width: 100%;
@@ -312,6 +328,8 @@ onBeforeUnmount(() => {
 		box-shadow: var(--cn-shadow-hover);
 
 		h3 { margin: 0 0 8px; font-weight: 700; }
+		&--chat { width: min(440px, calc(100vw - 32px)); height: calc(100vh - 170px); display: flex; flex-direction: column; padding: 12px; }
+
 		li { padding: 8px 4px; border-bottom: 1px dashed var(--color-border); cursor: pointer; }
 		li.done { text-decoration: line-through; opacity: .5; }
 	}

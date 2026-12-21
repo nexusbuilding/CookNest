@@ -54,7 +54,7 @@ final class OpenAiCompatibleProvider implements AiProviderInterface {
         }
         $temperature = (float)str_replace(',', '.', (string)($config['temperature'] ?? 0.1));
         $prompt = isset($config['assistant']) && is_array($config['assistant'])
-            ? $this->prompts->assistant((string)($config['assistant']['question'] ?? ''), (array)($config['assistant']['recipes'] ?? []), $language)
+            ? $this->prompts->assistantFromConfig($config['assistant'], $language)
             : (isset($config['planner']) && is_array($config['planner'])
             ? $this->prompts->mealPlan($config['planner']['recipes'] ?? [], (string)($config['planner']['from'] ?? ''), (string)($config['planner']['to'] ?? ''), (array)($config['planner']['preferences'] ?? []))
             : (isset($config['importRefinement']) && is_array($config['importRefinement']) ? $this->prompts->importRefinement($config['importRefinement'], $language, (array)($config['taxonomy'] ?? [])) : (isset($config['refinement']) && is_array($config['refinement']) ? $this->prompts->refinement($config['refinement'], $language, (array)($config['taxonomy'] ?? [])) : $this->prompts->recipe($text, $language, (array)($config['taxonomy'] ?? [])))));
@@ -74,7 +74,7 @@ final class OpenAiCompatibleProvider implements AiProviderInterface {
                 'model' => $model,
                 'temperature' => $temperature,
                 'messages' => [
-                    ['role' => 'system', 'content' => 'You are a precise culinary data extraction engine.'],
+                    ['role' => 'system', 'content' => isset($config['assistant']) ? 'You are a warm, knowledgeable kitchen assistant. Always reply with the requested JSON.' : 'You are a precise culinary data extraction engine.'],
                     ['role' => 'user', 'content' => $prompt],
                 ],
             ];
