@@ -90,6 +90,14 @@ export type Taxonomy = Record<string, NamedEntity[] | string[]>
 export interface AssistantTurn { role: 'user' | 'assistant', text: string }
 export interface WebRecipe { index: number, url: string, title: string, site: string, image: string | null, description: string, ingredients: string[], totalTime: number, servings: number }
 export type GeneratedRecipe = Recipe & { missing?: string[] }
+export interface ChatSummary { id: number, title: string, recipeId: number | null, createdAt: number, updatedAt: number }
+export interface StoredChatMessage {
+	id: number
+	role: 'user' | 'assistant'
+	text: string
+	payload: Partial<Pick<AssistantAnswer, 'recommendations' | 'webRecommendations' | 'webSearched' | 'webError' | 'generatedRecipe'>> & { savedId?: number }
+	createdAt: number
+}
 export interface AssistantAnswer {
 	answer: string
 	recommendations: Array<{ recipe: Recipe & { id: number }, reason: string }>
@@ -97,4 +105,6 @@ export interface AssistantAnswer {
 	webSearched?: boolean
 	webError?: string | null
 	generatedRecipe?: GeneratedRecipe | null
+	chatId: number
+	messageId: number
 }

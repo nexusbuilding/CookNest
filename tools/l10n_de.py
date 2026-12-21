@@ -250,6 +250,11 @@ T = {
 "Maximum waiting time for an answer (seconds)":"Maximale Wartezeit auf eine Antwort (Sekunden)",
 "Ollama: use the address of the Ollama server, e.g. http://192.168.1.20:11434. If the server is in your local network, an administrator must allow local addresses once: occ config:system:set allow_local_remote_servers --value=true --type=boolean":"Ollama: Gib die Adresse des Ollama-Servers an, z. B. http://192.168.1.20:11434. Steht der Server in deinem lokalen Netz, muss ein Admin lokale Adressen einmalig erlauben: occ config:system:set allow_local_remote_servers --value=true --type=boolean",
 "The AI service":"Der KI-Dienst","The web search":"Die Websuche",
+"Testing connection …":"Verbindung wird getestet …","Save and test connection":"Speichern und Verbindung testen","Save and test search":"Speichern und Suche testen",
+"Connection works ({provider}, {model}, {seconds} s)":"Verbindung steht ({provider}, {model}, {seconds} s)","Connection failed":"Verbindung fehlgeschlagen","Search works ({provider}, {seconds} s)":"Suche funktioniert ({provider}, {seconds} s)","Search failed":"Suche fehlgeschlagen",
+"{results} results for “Rezept Pfannkuchen”, {recipes} of them with a readable recipe.":"{results} Treffer für „Rezept Pfannkuchen“, davon {recipes} mit lesbarem Rezept.","Example: {title}":"Beispiel: {title}",
+"No AI provider is selected. Choose one in the settings first.":"Es ist kein KI-Anbieter ausgewählt. Wähle zuerst einen in den Einstellungen.",
+"Saved chats":"Gespeicherte Chats","New chat":"Neuer Chat","Your chats are saved here automatically.":"Deine Chats werden hier automatisch gespeichert.","Delete chat":"Chat löschen","Delete the chat “{title}”?":"Den Chat „{title}“ löschen?","Chat not found":"Chat nicht gefunden","Message not found":"Nachricht nicht gefunden",
 }
 P = {
 "_Show %n step_::_Show %n steps_":["%n Schritt anzeigen","%n Schritte anzeigen"],

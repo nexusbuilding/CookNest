@@ -98,6 +98,30 @@ final class WebRecipeSearchService {
         return $recipes;
     }
 
+    /**
+     * Checks the configured search service with a sample query.
+     *
+     * @return array{ok:bool,provider:string,seconds:float,results:int,recipes:int,example:?string}
+     */
+    public function test(string $userId, string $language = 'de'): array {
+        $config = $this->settings->webSearch($userId);
+        if (!$this->isConfigured($userId)) {
+            throw new ValidationException('Web search is not set up yet. Choose SearXNG or Brave Search in the CookNest settings.');
+        }
+        $start = microtime(true);
+        $query = str_starts_with($language, 'de') ? 'Rezept Pfannkuchen' : 'pancake recipe';
+        $hits = $config['provider'] === 'brave' ? $this->brave($config['apiKey'], $query, $language) : $this->searxng($config['endpoint'], $query, $language);
+        $recipes = $hits === [] ? [] : $this->search($userId, $query, $language);
+        return [
+            'ok' => true,
+            'provider' => $config['provider'] === 'brave' ? 'Brave Search' : 'SearXNG',
+            'seconds' => round(microtime(true) - $start, 1),
+            'results' => count($hits),
+            'recipes' => count($recipes),
+            'example' => $recipes[0]['title'] ?? ($hits[0]['title'] ?? null),
+        ];
+    }
+
     /** @return list<array{url:string,title:string,description:string,image:?string}> */
     private function searxng(string $endpoint, string $query, string $language): array {
         $base = rtrim($endpoint, '/');

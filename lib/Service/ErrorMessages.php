@@ -17,6 +17,11 @@ final class ErrorMessages {
     public function __construct(private IL10N $l10n) {
     }
 
+    /** Translated display name of a service, e.g. "The AI service". */
+    public function label(string $service): string {
+        return $this->l10n->t($service);
+    }
+
     /** User-facing, translated message for any exception. */
     public function message(\Throwable $e, ?string $service = null): string {
         $known = $e instanceof CookNestException ? $e : $this->explain($e, $service);

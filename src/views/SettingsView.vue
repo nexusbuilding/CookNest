@@ -6,7 +6,7 @@
 				<h1>{{ tr('Personal settings') }}</h1>
 				<p>{{ tr('Everything here is optional. CookNest works without AI or OCR.') }}</p>
 			</div>
-			<NcButton variant="primary" :disabled="saving || !settings" @click="save">
+			<NcButton variant="primary" :disabled="saving || !settings" @click="save()">
 				<template #icon><Check :size="20" /></template>
 				{{ tr('Save') }}
 			</NcButton>
@@ -31,6 +31,26 @@
 				</template>
 				<template v-if="settings.aiProvider !== 'disabled'">
 					<NcTextField v-model="aiTimeout" type="number" min="10" max="900" :label="tr('Maximum waiting time for an answer (seconds)')" />
+					<div class="cn-test">
+						<NcButton variant="secondary" :disabled="aiTest.busy" @click="runAiTest">
+							<template #icon><NcLoadingIcon v-if="aiTest.busy" :size="20" /><LanConnect v-else :size="20" /></template>
+							{{ aiTest.busy ? tr('Testing connection …') : tr('Save and test connection') }}
+						</NcButton>
+						<div v-if="aiTest.ok" class="cn-test__result cn-test__result--ok" role="status">
+							<CheckCircleOutline :size="20" />
+							<div>
+								<strong>{{ tr('Connection works ({provider}, {model}, {seconds} s)', { provider: aiTest.ok.provider, model: aiTest.ok.model || '–', seconds: String(aiTest.ok.seconds).replace('.', ',') }) }}</strong>
+								<p>„{{ aiTest.ok.answer }}“</p>
+							</div>
+						</div>
+						<div v-if="aiTest.error" class="cn-test__result cn-test__result--error" role="alert">
+							<AlertCircleOutline :size="20" />
+							<div>
+								<strong>{{ tr('Connection failed') }}</strong>
+								<p>{{ aiTest.error }}</p>
+							</div>
+						</div>
+					</div>
 					<p v-if="settings.aiProvider === 'ollama'" class="cn-muted">{{ tr('Ollama: use the address of the Ollama server, e.g. http://192.168.1.20:11434. If the server is in your local network, an administrator must allow local addresses once: occ config:system:set allow_local_remote_servers --value=true --type=boolean') }}</p>
 				</template>
 			</section>
@@ -47,6 +67,26 @@
 					<NcPasswordField v-model="webKey" :label="settings.hasWebSearchApiKey ? tr('API key (saved – leave empty to keep)') : tr('Brave Search API key')" />
 					<p class="cn-muted">{{ tr('Get a key at api-dashboard.search.brave.com. The free plan is enough for personal use.') }}</p>
 				</template>
+				<div v-if="settings.webSearchProvider !== 'disabled'" class="cn-test">
+					<NcButton variant="secondary" :disabled="webTest.busy" @click="runWebTest">
+						<template #icon><NcLoadingIcon v-if="webTest.busy" :size="20" /><LanConnect v-else :size="20" /></template>
+						{{ webTest.busy ? tr('Testing connection …') : tr('Save and test search') }}
+					</NcButton>
+					<div v-if="webTest.ok" class="cn-test__result cn-test__result--ok" role="status">
+						<CheckCircleOutline :size="20" />
+						<div>
+							<strong>{{ tr('Search works ({provider}, {seconds} s)', { provider: webTest.ok.provider, seconds: String(webTest.ok.seconds).replace('.', ',') }) }}</strong>
+							<p>{{ tr('{results} results for “Rezept Pfannkuchen”, {recipes} of them with a readable recipe.', { results: String(webTest.ok.results), recipes: String(webTest.ok.recipes) }) }}<template v-if="webTest.ok.example"> {{ tr('Example: {title}', { title: webTest.ok.example }) }}</template></p>
+						</div>
+					</div>
+					<div v-if="webTest.error" class="cn-test__result cn-test__result--error" role="alert">
+						<AlertCircleOutline :size="20" />
+						<div>
+							<strong>{{ tr('Search failed') }}</strong>
+							<p>{{ webTest.error }}</p>
+						</div>
+					</div>
+				</div>
 			</section>
 
 			<section class="cn-card cn-settings__panel">
@@ -74,7 +114,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateOcsUrl } from '@nextcloud/router'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -82,7 +122,10 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
 import Check from 'vue-material-design-icons/Check.vue'
+import CheckCircleOutline from 'vue-material-design-icons/CheckCircleOutline.vue'
+import LanConnect from 'vue-material-design-icons/LanConnect.vue'
 import { api } from '../api'
 import { tr } from '../utils/format'
 
@@ -123,8 +166,30 @@ const aiTimeout = computed({
 })
 const webProvider = bind('webSearchProvider', webOptions)
 
-async function save() {
-	if (!settings.value) return
+type AiTest = Awaited<ReturnType<typeof api.testAi>>
+type WebTest = Awaited<ReturnType<typeof api.testWebSearch>>
+const aiTest = reactive<{ busy: boolean, ok: AiTest | null, error: string }>({ busy: false, ok: null, error: '' })
+const webTest = reactive<{ busy: boolean, ok: WebTest | null, error: string }>({ busy: false, ok: null, error: '' })
+
+async function runTest<T>(state: { busy: boolean, ok: T | null, error: string }, test: () => Promise<T>) {
+	state.busy = true
+	state.ok = null
+	state.error = ''
+	try {
+		if (!(await save(true))) return
+		state.ok = await test()
+	} catch (e) {
+		state.error = (e as Error).message
+	} finally {
+		state.busy = false
+	}
+}
+
+const runAiTest = () => runTest(aiTest, api.testAi)
+const runWebTest = () => runTest(webTest, api.testWebSearch)
+
+async function save(quiet = false): Promise<boolean> {
+	if (!settings.value) return false
 	saving.value = true
 	const payload: Record<string, unknown> = { ...settings.value }
 	for (const key of Object.keys(payload)) if (key.startsWith('has')) delete payload[key]
@@ -134,9 +199,11 @@ async function save() {
 	try {
 		settings.value = (await api.saveSettings(payload)).settings
 		aiKey.value = ocrKey.value = webKey.value = ''
-		showSuccess(tr('Settings saved'))
+		if (!quiet) showSuccess(tr('Settings saved'))
+		return true
 	} catch (e) {
 		showError((e as Error).message)
+		return false
 	} finally {
 		saving.value = false
 	}
@@ -169,6 +236,40 @@ onMounted(async () => {
 		background: var(--color-background-dark);
 		user-select: all;
 		word-break: break-all;
+	}
+}
+
+.cn-test {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 10px;
+
+	&__result {
+		display: flex;
+		gap: 10px;
+		align-items: flex-start;
+		width: 100%;
+		box-sizing: border-box;
+		padding: 12px 14px;
+		border-radius: 12px;
+		border: 1px solid;
+
+		strong { display: block; margin-bottom: 2px; }
+		p { margin: 0; line-height: 1.5; word-break: break-word; user-select: text; }
+		> .material-design-icon { flex: none; margin-top: 1px; }
+
+		&--ok {
+			border-color: var(--color-success);
+			background: color-mix(in srgb, var(--color-success) 10%, var(--color-main-background));
+			> .material-design-icon { color: var(--color-success); }
+		}
+
+		&--error {
+			border-color: var(--color-error);
+			background: color-mix(in srgb, var(--color-error) 10%, var(--color-main-background));
+			> .material-design-icon { color: var(--color-error); }
+		}
 	}
 }
 </style>

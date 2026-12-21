@@ -159,11 +159,12 @@ import OpenInNew from 'vue-material-design-icons/OpenInNew.vue'
 import Pencil from 'vue-material-design-icons/Pencil.vue'
 import Send from 'vue-material-design-icons/Send.vue'
 import { api, mediaUrl } from '../api'
-import type { AssistantAnswer, GeneratedRecipe, Ingredient } from '../types'
+import type { AssistantAnswer, GeneratedRecipe, Ingredient, StoredChatMessage } from '../types'
 import { storeImportDraft } from '../utils/draft'
 import { formatAmount, formatMinutes, plural, tr, unitLabel } from '../utils/format'
 
 interface ChatMessage {
+	id?: number
 	role: 'user' | 'assistant'
 	text: string
 	recommendations?: AssistantAnswer['recommendations']
@@ -173,9 +174,12 @@ interface ChatMessage {
 	savedId?: number
 }
 
-const props = defineProps<{ recipeId?: number, recipeTitle?: string, compact?: boolean, initialQuestion?: string }>()
+const props = defineProps<{ recipeId?: number, recipeTitle?: string, compact?: boolean, initialQuestion?: string, chatId?: number | null }>()
+const emit = defineEmits<{ (e: 'update:chatId', id: number | null): void, (e: 'changed'): void }>()
 
-const storageKey = computed(() => `cooknest:assistant:${props.recipeId ?? 'general'}`)
+/** The conversation is stored on the server; recipe chats continue the latest chat about that recipe. */
+const currentChat = ref<number | null>(props.chatId ?? null)
+const loadingChat = ref(false)
 const messages = ref<ChatMessage[]>([])
 const draft = ref('')
 const busy = ref(false)
@@ -198,8 +202,43 @@ const suggestions = computed(() => props.recipeId
 
 const paragraphs = (text: string) => text.split(/\n+/).map(p => p.trim()).filter(Boolean)
 
-function persist() {
-	sessionStorage.setItem(storageKey.value, JSON.stringify(messages.value.slice(-30)))
+function webNoteFor(res: { webError?: string | null, webSearched?: boolean, webRecommendations?: unknown[] }): string {
+	if (res.webError) return res.webError
+	if (res.webSearched && !res.webRecommendations?.length) return tr('No matching recipes found on the web.')
+	return ''
+}
+
+function fromStored(m: StoredChatMessage): ChatMessage {
+	const p = m.payload ?? {}
+	return {
+		id: m.id,
+		role: m.role,
+		text: m.text,
+		recommendations: p.recommendations,
+		webRecommendations: p.webRecommendations,
+		webNote: m.role === 'assistant' ? webNoteFor(p) : '',
+		generated: p.generatedRecipe ?? null,
+		savedId: p.savedId,
+	}
+}
+
+async function loadChat(id: number | null) {
+	error.value = ''
+	if (id === null) {
+		messages.value = []
+		return
+	}
+	loadingChat.value = true
+	try {
+		const chat = await api.chat(id)
+		messages.value = chat.messages.map(fromStored)
+	} catch (e) {
+		messages.value = []
+		error.value = (e as Error).message
+	} finally {
+		loadingChat.value = false
+		scrollDown()
+	}
 }
 
 async function scrollDown() {
@@ -239,8 +278,9 @@ async function saveGenerated(index: number) {
 	savingIndex.value = index
 	try {
 		const saved = await api.createRecipe(cleanGenerated(recipe))
-		messages.value[index].savedId = saved.id
-		persist()
+		const message = messages.value[index]
+		message.savedId = saved.id
+		if (currentChat.value && message.id) api.markChatRecipeSaved(currentChat.value, message.id, saved.id!).catch(() => {})
 		showSuccess(tr('Recipe saved'))
 	} catch (e) {
 		showError((e as Error).message)
@@ -268,11 +308,15 @@ async function send(text?: string) {
 	try {
 		const web = useWeb.value && webSearchAvailable.value
 		busyLabel.value = web ? tr('Searching recipe websites …') : ''
-		const res = await api.assistant(question, history, props.recipeId, { web, create: createDish.value })
-		let webNote = ''
-		if (res.webError) webNote = tr('The web search did not work this time.')
-		else if (res.webSearched && !res.webRecommendations?.length) webNote = tr('No matching recipes found on the web.')
+		const res = await api.assistant(question, history, props.recipeId, { web, create: createDish.value, chatId: currentChat.value })
+		const webNote = webNoteFor(res)
+		if (currentChat.value !== res.chatId) {
+			currentChat.value = res.chatId
+			emit('update:chatId', res.chatId)
+		}
+		emit('changed')
 		messages.value.push({
+			id: res.messageId,
 			role: 'assistant',
 			text: res.answer || tr('Sorry, I have no answer to that.'),
 			recommendations: res.recommendations,
@@ -281,7 +325,6 @@ async function send(text?: string) {
 			generated: res.generatedRecipe ?? null,
 		})
 		createDish.value = false
-		persist()
 	} catch (e) {
 		error.value = (e as Error).message
 	} finally {
@@ -300,12 +343,16 @@ function retry() {
 
 function reset() {
 	messages.value = []
-	sessionStorage.removeItem(storageKey.value)
+	error.value = ''
+	currentChat.value = null
+	emit('update:chatId', null)
 }
 
-watch(storageKey, () => {
-	messages.value = JSON.parse(sessionStorage.getItem(storageKey.value) ?? '[]')
-}, { immediate: true })
+watch(() => props.chatId, (id) => {
+	if ((id ?? null) === currentChat.value) return
+	currentChat.value = id ?? null
+	loadChat(currentChat.value)
+})
 
 onMounted(async () => {
 	try {
@@ -319,7 +366,18 @@ onMounted(async () => {
 	} catch {
 		webSearchAvailable.value = false
 	}
-	scrollDown()
+	if (currentChat.value === null && props.recipeId) {
+		try {
+			const latest = (await api.chats(props.recipeId))[0]
+			if (latest) {
+				currentChat.value = latest.id
+				emit('update:chatId', latest.id)
+			}
+		} catch {
+			// Without saved chats the assistant simply starts fresh.
+		}
+	}
+	await loadChat(currentChat.value)
 	if (aiEnabled.value && props.initialQuestion) send(props.initialQuestion)
 })
 </script>

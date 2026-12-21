@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\CookNest\Service\AI;
 
+use OCA\CookNest\Db\ChatRepository;
+use OCA\CookNest\Exception\NotFoundException;
 use OCA\CookNest\Exception\ValidationException;
 use OCA\CookNest\Service\Import\RecipeNormalizer;
 use OCA\CookNest\Service\RecipeService;
@@ -20,6 +22,7 @@ final class CookbookAssistantService {
         private RecipeNormalizer $normalizer,
         private LoggerInterface $logger,
         private \OCA\CookNest\Service\ErrorMessages $errors,
+        private ChatRepository $chats,
     ) {
     }
 
@@ -34,7 +37,7 @@ final class CookbookAssistantService {
      * @param bool $create the user wants a newly created dish from their ingredients
      * @return array<string, mixed>
      */
-    public function answer(string $question, string $language, array $history = [], ?int $recipeId = null, bool $searchWeb = false, bool $create = false): array {
+    public function answer(string $question, string $language, array $history = [], ?int $recipeId = null, bool $searchWeb = false, bool $create = false, ?int $chatId = null): array {
         $question = trim($question);
         if ($question === '') {
             throw new ValidationException('Ask a question about your cookbook');
@@ -52,6 +55,18 @@ final class CookbookAssistantService {
         $focus = null;
         if ($recipeId !== null && $recipeId > 0) {
             $focus = $this->focusEntry($this->recipes->get($recipeId));
+        }
+        $chat = null;
+        if ($chatId !== null && $chatId > 0) {
+            $chat = $this->ownedChat($chatId);
+            $history = array_map(static fn (array $m): array => ['role' => $m['role'], 'text' => $m['text']], $this->chats->messages($chatId));
+            if ($focus === null && $chat['recipeId'] !== null) {
+                try {
+                    $focus = $this->focusEntry($this->recipes->get((int)$chat['recipeId']));
+                } catch (\Throwable) {
+                    // The recipe was deleted; the conversation still works without it.
+                }
+            }
         }
         $turns = [];
         foreach (array_slice($history, -8) as $turn) {
@@ -103,7 +118,7 @@ final class CookbookAssistantService {
             }
         }
 
-        return [
+        $response = [
             'answer' => mb_substr(trim((string)($result['answer'] ?? '')), 0, 4000),
             'recommendations' => $recommendations,
             'webRecommendations' => $webRecommendations,
@@ -111,6 +126,69 @@ final class CookbookAssistantService {
             'webError' => $webError,
             'generatedRecipe' => $this->generatedRecipe($result['generatedRecipe'] ?? null, $language),
         ];
+
+        if ($chat === null) {
+            $chatId = $this->chats->create($userId, $this->chatTitle($question), $recipeId !== null && $recipeId > 0 ? $recipeId : null);
+        }
+        $this->chats->addMessage((int)$chatId, 'user', $question);
+        $payload = array_filter([
+            'recommendations' => $response['recommendations'],
+            'webRecommendations' => $response['webRecommendations'],
+            'webSearched' => $response['webSearched'] ?: null,
+            'webError' => $response['webError'],
+            'generatedRecipe' => $response['generatedRecipe'],
+        ], static fn (mixed $value): bool => $value !== null && $value !== []);
+        $response['messageId'] = $this->chats->addMessage((int)$chatId, 'assistant', $response['answer'], $payload);
+        $response['chatId'] = (int)$chatId;
+        return $response;
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function chats(?int $recipeId = null): array {
+        return $this->chats->list($this->userContext->userId(), $recipeId);
+    }
+
+    /** @return array<string, mixed> */
+    public function chat(int $chatId): array {
+        return $this->ownedChat($chatId) + ['messages' => $this->chats->messages($chatId)];
+    }
+
+    public function renameChat(int $chatId, string $title): array {
+        $this->ownedChat($chatId);
+        if (trim($title) === '') {
+            throw new ValidationException('A name is required');
+        }
+        $this->chats->rename($chatId, $title);
+        return $this->ownedChat($chatId);
+    }
+
+    public function deleteChat(int $chatId): void {
+        $this->ownedChat($chatId);
+        $this->chats->delete($chatId);
+    }
+
+    /** Remembers that a created dish was saved, so the chat shows "Open recipe" later. */
+    public function markSaved(int $chatId, int $messageId, int $recipeId): void {
+        $this->ownedChat($chatId);
+        foreach ($this->chats->messages($chatId) as $message) {
+            if ($message['id'] === $messageId) {
+                $payload = is_array($message['payload']) ? $message['payload'] : [];
+                $payload['savedId'] = $recipeId;
+                $this->chats->updatePayload($messageId, $chatId, $payload);
+                return;
+            }
+        }
+        throw new NotFoundException('Message not found');
+    }
+
+    /** @return array<string, mixed> */
+    private function ownedChat(int $chatId): array {
+        return $this->chats->find($chatId, $this->userContext->userId()) ?? throw new NotFoundException('Chat not found');
+    }
+
+    private function chatTitle(string $question): string {
+        $title = trim(preg_replace('/\s+/u', ' ', $question) ?? $question);
+        return mb_strlen($title) > 70 ? rtrim(mb_substr($title, 0, 69)) . '…' : $title;
     }
 
     /**

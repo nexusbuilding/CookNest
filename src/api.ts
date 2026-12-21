@@ -1,7 +1,7 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
 import { tr } from './utils/format'
-import type { AssistantAnswer, AssistantTurn, DashboardStats, ImportPreview, Meal, Recipe, ShoppingItem, ShoppingList, Taxonomy } from './types'
+import type { AssistantAnswer, AssistantTurn, ChatSummary, StoredChatMessage, DashboardStats, ImportPreview, Meal, Recipe, ShoppingItem, ShoppingList, Taxonomy } from './types'
 
 /** All JSON endpoints live under the versioned OCS API that mobile clients use as well. */
 const base = generateOcsUrl('/apps/cooknest/api/v1')
@@ -89,16 +89,25 @@ export const api = {
 	updateShoppingItem: (listId: number, itemId: number, item: Partial<ShoppingItem>) => call<{ item: ShoppingItem }>('put', `/shopping/${listId}/items/${itemId}`, { item }).then(r => r.item),
 	deleteShoppingList: (id: number) => call('delete', `/shopping/${id}`),
 
-	assistant: (question: string, history: AssistantTurn[] = [], recipeId?: number, options: { web?: boolean, create?: boolean } = {}) => call<{ response: AssistantAnswer }>('post', '/assistant/chat', {
+	assistant: (question: string, history: AssistantTurn[] = [], recipeId?: number, options: { web?: boolean, create?: boolean, chatId?: number | null } = {}) => call<{ response: AssistantAnswer }>('post', '/assistant/chat', {
 		question,
 		history,
 		recipeId,
 		web: options.web ?? false,
 		create: options.create ?? false,
+		chatId: options.chatId ?? undefined,
 		language: (document.documentElement.lang || 'de').slice(0, 2),
 	}).then(r => r.response),
 
+	chats: (recipeId?: number) => call<{ chats: ChatSummary[] }>('get', '/assistant/chats', undefined, recipeId ? { recipeId } : undefined).then(r => r.chats),
+	chat: (id: number) => call<{ chat: ChatSummary & { messages: StoredChatMessage[] } }>('get', `/assistant/chats/${id}`).then(r => r.chat),
+	renameChat: (id: number, title: string) => call<{ chat: ChatSummary }>('put', `/assistant/chats/${id}`, { title }).then(r => r.chat),
+	deleteChat: (id: number) => call('delete', `/assistant/chats/${id}`),
+	markChatRecipeSaved: (chatId: number, messageId: number, recipeId: number) => call('post', `/assistant/chats/${chatId}/messages/${messageId}/saved`, { recipeId }),
 	assistantCapabilities: () => call<{ capabilities: { webSearch: boolean } }>('get', '/assistant/capabilities').then(r => r.capabilities),
+
+	testAi: () => call<{ test: { provider: string, model: string, seconds: number, answer: string } }>('post', '/settings/test-ai', { language: (document.documentElement.lang || 'de').slice(0, 2) }).then(r => r.test),
+	testWebSearch: () => call<{ test: { provider: string, seconds: number, results: number, recipes: number, example: string | null } }>('post', '/settings/test-web-search', { language: (document.documentElement.lang || 'de').slice(0, 2) }).then(r => r.test),
 
 	settings: () => call<{ settings: Record<string, unknown> }>('get', '/settings'),
 	saveSettings: (settings: Record<string, unknown>) => call<{ settings: Record<string, unknown> }>('put', '/settings', { settings }),

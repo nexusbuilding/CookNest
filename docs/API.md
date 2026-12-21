@@ -60,5 +60,10 @@ Binary content is served by regular routes (same authentication):
 | GET | `/taxonomy` | Categories, tags, tools, ingredients, … |
 | GET | `/stats` | Dashboard numbers |
 | GET/PUT | `/settings` | Per-user settings |
+| POST | `/settings/test-ai` | Sends a short real request to the configured AI → `{ test: { provider, model, seconds, answer } }` or a readable `error` |
+| POST | `/settings/test-web-search` | Checks SearXNG/Brave → `{ test: { provider, seconds, results, recipes, example } }` |
+| GET | `/assistant/chats[?recipeId=]` | Saved conversations, newest first |
+| GET/PUT/DELETE | `/assistant/chats/{id}` | Chat with `messages`; PUT `{ title }` renames |
+| POST | `/assistant/chats/{id}/messages/{messageId}/saved` | `{ recipeId }` remembers a saved created dish |
 | GET | `/assistant/capabilities` | `{ capabilities: { webSearch } }` |
-| POST | `/assistant/chat` | `{ question, history?: [{role,text}], recipeId?, language?, web?: bool, create?: bool }` → `{ response: { answer, recommendations, webRecommendations, webSearched, webError, generatedRecipe } }`. `generatedRecipe` is a full recipe object (plus `missing`) that can be posted to `/recipes`. |
+| POST | `/assistant/chat` | `{ question, chatId?, history?: [{role,text}], recipeId?, language?, web?: bool, create?: bool }` (with `chatId` the stored conversation is continued; without, a new chat is created and its `chatId` returned) → `{ response: { answer, recommendations, webRecommendations, webSearched, webError, generatedRecipe } }`. `generatedRecipe` is a full recipe object (plus `missing`) that can be posted to `/recipes`. |

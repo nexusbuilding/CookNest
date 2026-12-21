@@ -123,6 +123,43 @@ final class AiProviderRegistry {
     }
 
     /**
+     * Sends a tiny real request through the configured provider so the user
+     * can check address, model, key and response format in one go.
+     *
+     * @return array{ok:bool,provider:string,model:string,seconds:float,answer:string}
+     */
+    public function test(string $userId, string $language): array {
+        $config = $this->settings->ai($userId);
+        $providerId = (string)$config['provider'];
+        if ($providerId === 'disabled') {
+            throw new ImportException('No AI provider is selected. Choose one in the settings first.');
+        }
+        $config['userId'] = $userId;
+        $config['assistant'] = [
+            'question' => 'This is a connection test. Reply with one short, friendly sentence confirming that you are ready to help in the kitchen. No recommendations.',
+            'recipes' => [], 'history' => [], 'focus' => null, 'web' => null, 'create' => false,
+        ];
+        $start = microtime(true);
+        foreach ($this->providers as $provider) {
+            if ($provider->supports($providerId)) {
+                $result = $this->run($provider, $config, '', $language);
+                $answer = trim((string)($result['answer'] ?? ''));
+                if ($answer === '') {
+                    throw new ImportException('The AI answered, but not with valid JSON. Please try again; small models sometimes fail at this and a larger model helps.');
+                }
+                return [
+                    'ok' => true,
+                    'provider' => $this->errors->label($this->serviceName($providerId)),
+                    'model' => (string)($config['model'] ?? ''),
+                    'seconds' => round(microtime(true) - $start, 1),
+                    'answer' => mb_substr($answer, 0, 300),
+                ];
+            }
+        }
+        throw (new ImportException('Unsupported AI provider: %s'))->withParams([$providerId]);
+    }
+
+    /**
      * Calls the provider and turns network or HTTP failures into explanations
      * that name the configured service and address.
      *
