@@ -208,8 +208,8 @@ final class TaxonomyRepository extends AbstractRepository {
 
     private function classificationKey(string $normalized): string {
         return match ($normalized) {
-            'forno', 'al forno', 'baked', 'oven baked' => 'al forno',
-            'gluten free', 'senza glutine', 'celiaci', 'celiaco' => 'senza glutine',
+            'ofen', 'im ofen', 'aus dem ofen', 'gebacken', 'baked', 'oven baked' => 'ofen',
+            'gluten free', 'glutenfrei', 'ohne gluten' => 'glutenfrei',
             default => $normalized,
         };
     }

@@ -14,7 +14,7 @@ final class UrlFetcher {
     }
 
     /** @return array{body:string,contentType:string,finalUrl:string} */
-    public function fetch(string $url, int $maxBytes = 3000000): array {
+    public function fetch(string $url, int $maxBytes = 3000000, int $timeout = 25): array {
         $currentUrl = $this->validateUrl($url);
         $client = $this->clients->newClient();
         $response = null;
@@ -25,7 +25,7 @@ final class UrlFetcher {
                     'Accept' => 'text/html,application/xhtml+xml,application/ld+json,application/json,text/plain;q=0.8,*/*;q=0.2',
                     'User-Agent' => 'CookNest/1.0 Nextcloud recipe importer',
                 ],
-                'timeout' => 25,
+                'timeout' => $timeout,
                 'allow_redirects' => false,
             ]);
             $status = $response->getStatusCode();

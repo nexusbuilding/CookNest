@@ -41,7 +41,7 @@ final class RecipeRefinementService {
     public function analyzeOne(int $id): array {
         $recipe = $this->access->editable($id);
         $taxonomy = $this->taxonomy->listForUser((string)$recipe['ownerId']);
-        $analysis = $this->ai->refine((string)$recipe['ownerId'], $recipe, (string)($recipe['language'] ?? 'it'), $taxonomy);
+        $analysis = $this->ai->refine((string)$recipe['ownerId'], $recipe, (string)($recipe['language'] ?? 'de'), $taxonomy);
         $analysis = $this->taxonomy->restrictRecipeClassifications($analysis, $taxonomy);
         $clearFields = array_values(array_intersect(self::CLEARABLE_FIELDS, array_filter(
             (array)($analysis['clearFields'] ?? []),

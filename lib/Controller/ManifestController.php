@@ -26,7 +26,7 @@ final class ManifestController extends Controller {
             'id' => 'cooknest',
             'name' => 'CookNest',
             'short_name' => 'CookNest',
-            'description' => 'Gestione intelligente delle ricette',
+            'description' => 'Rezepte, Wochenplan und Einkaufsliste',
             'start_url' => $this->urlGenerator->linkToRoute('cooknest.page.index'),
             'scope' => $this->urlGenerator->linkToRoute('cooknest.page.index'),
             'display' => 'standalone',

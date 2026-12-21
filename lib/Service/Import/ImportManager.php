@@ -126,7 +126,7 @@ final class ImportManager {
     private function mergeExtracted(array $ai, array $fallback): array {
         $title = trim((string)($ai['title'] ?? ''));
         if (!$this->usableTitle($title)) {
-            $ai['title'] = $fallback['title'] ?? 'Imported recipe';
+            $ai['title'] = $fallback['title'] ?? 'Importiertes Rezept';
         }
         foreach ($fallback as $field => $value) {
             if (!array_key_exists($field, $ai) || $ai[$field] === null || $ai[$field] === '' || $ai[$field] === [] || $ai[$field] === 0) {
@@ -299,7 +299,7 @@ final class ImportManager {
     private function importTaxonomy(string $userId): array {
         $taxonomy = $this->taxonomy->listForUser($userId);
         if (($taxonomy['categories'] ?? []) === []) {
-            $taxonomy['categories'] = array_map(static fn (string $name): array => ['name' => $name], ['Antipasti', 'Primi', 'Secondi', 'Contorni', 'Dolci', 'Bevande']);
+            $taxonomy['categories'] = array_map(static fn (string $name): array => ['name' => $name], ['Vorspeise', 'Hauptgericht', 'Beilage', 'Salat', 'Suppe', 'Dessert', 'Backen', 'Getränk']);
         }
         return $taxonomy;
     }
@@ -307,6 +307,6 @@ final class ImportManager {
     private function usableTitle(string $title): bool {
         $title = trim($title);
         return $title !== '' && mb_strtolower($title) !== 'imported recipe' && mb_strlen($title) <= 120
-            && preg_match('/\b(?:ingredienti|ingredients|procedimento|preparazione|instructions|directions)\b[^:\n]{0,80}:/iu', $title) !== 1;
+            && preg_match('/\b(?:zutaten|ingredients|zubereitung|anleitung|instructions|directions)\b[^:\n]{0,80}:/iu', $title) !== 1;
     }
 }

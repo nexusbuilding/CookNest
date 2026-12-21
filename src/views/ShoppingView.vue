@@ -61,7 +61,7 @@
 							<input type="checkbox" :checked="item.checked" @change="toggle(item)">
 							<span class="cn-box"><Check v-if="item.checked" :size="14" /></span>
 							<span class="cn-item__name">{{ item.name }}</span>
-							<span class="cn-item__qty">{{ [item.quantity, item.unit].filter(Boolean).join(' ') }}</span>
+							<span class="cn-item__qty">{{ [item.quantity, unitLabel(item.unit)].filter(Boolean).join(' ') }}</span>
 						</label>
 					</li>
 				</ul>
@@ -90,7 +90,7 @@ import { api } from '../api'
 import type { ShoppingItem, ShoppingList } from '../types'
 import { aisleFor } from '../utils/aisles'
 import { parseIngredientLine } from '../utils/draft'
-import { tr } from '../utils/format'
+import { tr, unitLabel } from '../utils/format'
 
 const props = defineProps<{ id?: number }>()
 const router = useRouter()

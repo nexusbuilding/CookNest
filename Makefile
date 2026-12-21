@@ -22,7 +22,7 @@ test:
 release: build
 	rm -rf $(build_dir)
 	mkdir -p $(release_dir)
-	cp -r appinfo css img js l10n lib templates vendor LICENSE NOTICE README.md $(release_dir)/
+	cp -r appinfo css img js l10n lib templates vendor LICENSE README.md $(release_dir)/
 	find $(release_dir)/js -name '*.map' -delete
 	tar -czf $(build_dir)/$(app_name)-$(version).tar.gz -C $(build_dir) $(app_name)
 	@echo "Release: $(build_dir)/$(app_name)-$(version).tar.gz"

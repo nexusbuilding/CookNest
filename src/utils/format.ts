@@ -85,3 +85,8 @@ export function greeting(): string {
 export function plural(count: number, one: string, many: string): string {
 	return n('cooknest', one, many, count, { count })
 }
+
+/** Display form of a stored unit; "to taste" is already expressed by the quantity ("n. B."). */
+export function unitLabel(unit?: string | null): string {
+	return !unit || unit === 'to_taste' ? '' : unit
+}

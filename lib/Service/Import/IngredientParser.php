@@ -9,11 +9,12 @@ use OCA\CookNest\Service\TextNormalizer;
 final class IngredientParser {
     private const UNITS = [
         'kg', 'g', 'gr', 'mg', 'l', 'lt', 'dl', 'cl', 'ml', 'oz', 'lb', 'lbs',
-        'cup', 'cups', 'tazza', 'tazze', 'tbsp', 'tablespoon', 'tablespoons', 'cucchiaio', 'cucchiai',
-        'tsp', 'teaspoon', 'teaspoons', 'cucchiaino', 'cucchiaini', 'pz', 'pc', 'piece', 'pieces', 'pezzo', 'pezzi',
-        'clove', 'cloves', 'spicchio', 'spicchi', 'pinch', 'pizzico', 'pizzichi', 'bunch', 'mazzo', 'mazzetto',
-        'slice', 'slices', 'fetta', 'fette', 'can', 'cans', 'lattina', 'lattine', 'package', 'confezione',
+        'cup', 'cups', 'tasse', 'tassen', 'tbsp', 'tablespoon', 'tablespoons', 'el', 'essl', 'esslöffel',
+        'tsp', 'teaspoon', 'teaspoons', 'tl', 'teel', 'teelöffel', 'pc', 'piece', 'pieces', 'stk', 'stk.', 'stück',
+        'clove', 'cloves', 'zehe', 'zehen', 'pinch', 'prise', 'prisen', 'msp', 'msp.', 'bunch', 'bund',
+        'slice', 'slices', 'scheibe', 'scheiben', 'can', 'cans', 'dose', 'dosen', 'package', 'packung', 'pck', 'pck.', 'päckchen', 'becher',
     ];
+
 
     public function __construct(private TextNormalizer $normalizer) {
     }
@@ -22,11 +23,11 @@ final class IngredientParser {
     public function parse(string $line, int $sortOrder = 0): array {
         $original = $this->withoutLeadingMarkers($line);
         $line = $original;
-        $optional = preg_match('/\b(optional|facoltativ[oaie])\b/i', $line) === 1;
+        $optional = preg_match('/\b(optional|nach belieben|wahlweise)\b/i', $line) === 1;
         $group = null;
 
-        if (preg_match('/^(?:q\.?\s*b\.?|quanto basta|to taste)\s+(.+)$/iu', $line, $m) === 1) {
-            return $this->build($m[1], 'q.b.', null, 'to_taste', null, $optional, $group, $original, $sortOrder);
+        if (preg_match('/^(?:n\.?\s*b\.?|nach belieben|nach geschmack|to taste)\s+(.+)$/iu', $line, $m) === 1) {
+            return $this->build($m[1], 'n. B.', null, 'to_taste', null, $optional, $group, $original, $sortOrder);
         }
 
         $fractionChars = '¼½¾⅓⅔⅛⅜⅝⅞';
@@ -58,7 +59,7 @@ final class IngredientParser {
             $name = trim($m[1]);
             $notes = trim($m[2]);
         }
-        $name = preg_replace('/\b(optional|facoltativ[oaie])\b/iu', '', $name) ?? $name;
+        $name = preg_replace('/\b(optional|nach belieben|wahlweise)\b/iu', '', $name) ?? $name;
         $name = trim($name, " \t\n\r\0\x0B,;-");
 
         return $this->build($name, $quantity, $this->normalizer->parseQuantity($quantity), $unit, $notes, $optional, $group, $original, $sortOrder);
@@ -69,13 +70,13 @@ final class IngredientParser {
         if ($line === '' || mb_strlen($line) > 240) {
             return false;
         }
-        if (preg_match('/^(?:\d+(?:[.,]\d+)?|\d+\/\d+|[¼½¾⅓⅔⅛⅜⅝⅞]|q\.?\s*b\.?|quanto basta|to taste)\b/iu', $line) === 1) {
+        if (preg_match('/^(?:\d+(?:[.,]\d+)?|\d+\/\d+|[¼½¾⅓⅔⅛⅜⅝⅞]|n\.?\s*b\.?|nach belieben|nach geschmack|to taste)\b/iu', $line) === 1) {
             return true;
         }
-        if (preg_match('/^\d+\s*(?:kg|g|gr|mg|ml|cl|dl|l|cup|cups|tbsp|tsp|cucchiai?|cucchiaini?|grammi?|litri?|oz|lb|pezzi?|spicchi?)\b/iu', $line) === 1) {
+        if (preg_match('/^\d+\s*(?:kg|g|gr|mg|ml|cl|dl|l|cup|cups|tbsp|tsp|el|tl|essl(?:öffel)?|teel(?:öffel)?|tassen?|gramm|liter|oz|lb|stk|stück|zehen?|prisen?|bund|dosen?|scheiben?|pck|päckchen|becher)\b/iu', $line) === 1) {
             return true;
         }
-        return preg_match('/\b(?:kg|g|gr|mg|ml|cl|dl|l|cup|cups|tbsp|tsp|cucchiai?|cucchiaini?|grammi?|litri?|oz|lb|pezzi?|spicchi?)\b/iu', $line) === 1;
+        return preg_match('/\b(?:kg|g|gr|mg|ml|cl|dl|l|cup|cups|tbsp|tsp|el|tl|essl(?:öffel)?|teel(?:öffel)?|tassen?|gramm|liter|oz|lb|stk|stück|zehen?|prisen?|bund|dosen?|scheiben?|pck|päckchen|becher)\b/iu', $line) === 1;
     }
 
     private function withoutLeadingMarkers(string $line): string {

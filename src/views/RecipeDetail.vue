@@ -89,11 +89,11 @@
 						<ul>
 							<li v-for="(ing, i) in group.items" :key="i" :class="{ done: checked.has(ing) }" @click="toggle(ing)">
 								<span class="cn-check" aria-hidden="true"><Check v-if="checked.has(ing)" :size="14" /></span>
-								<span class="cn-ingredients__qty">{{ scaledQuantity(ing, factor) }} {{ ing.unit ?? '' }}</span>
+								<span class="cn-ingredients__qty">{{ scaledQuantity(ing, factor) }} {{ unitLabel(ing.unit) }}</span>
 								<span class="cn-ingredients__name">
 									{{ ing.name }}<span v-if="ing.optional" class="cn-muted"> ({{ tr('optional') }})</span>
 									<small v-if="ing.notes" class="cn-muted">{{ ing.notes }}</small>
-									<small v-for="(alt, ai) in ing.alternatives ?? []" :key="ai" class="cn-alt">{{ tr('or') }} {{ [alt.quantity, alt.unit, alt.name].filter(Boolean).join(' ') }}</small>
+									<small v-for="(alt, ai) in ing.alternatives ?? []" :key="ai" class="cn-alt">{{ tr('or') }} {{ [alt.quantity, unitLabel(alt.unit), alt.name].filter(Boolean).join(' ') }}</small>
 								</span>
 							</li>
 						</ul>
@@ -176,7 +176,7 @@ import AssistantChat from '../components/AssistantChat.vue'
 import PlanDialog from '../components/PlanDialog.vue'
 import { api, exportUrl, mediaUrl } from '../api'
 import type { Ingredient, Recipe } from '../types'
-import { formatMinutes, plural, scaledQuantity, tr } from '../utils/format'
+import { formatMinutes, plural, scaledQuantity, tr, unitLabel } from '../utils/format'
 
 const props = defineProps<{ id: number }>()
 const router = useRouter()

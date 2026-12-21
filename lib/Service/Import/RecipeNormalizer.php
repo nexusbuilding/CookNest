@@ -54,7 +54,7 @@ final class RecipeNormalizer {
 
         $recipeSourceUrl = $sourceUrl ?? $this->nullable($data['url'] ?? $data['sourceUrl'] ?? null);
         $recipe = [
-            'title' => trim(mb_substr(trim((string)($data['name'] ?? $data['title'] ?? $data['headline'] ?? 'Imported recipe')), 0, 255)),
+            'title' => trim(mb_substr(trim((string)($data['name'] ?? $data['title'] ?? $data['headline'] ?? 'Importiertes Rezept')), 0, 255)),
             'subtitle' => $this->nullable($data['subtitle'] ?? null),
             'description' => $this->nullable($this->plain($data['description'] ?? null)),
             'language' => (string)($data['inLanguage'] ?? $data['language'] ?? 'en'),
@@ -114,7 +114,7 @@ final class RecipeNormalizer {
         }
         $original = trim((string)($item['originalText'] ?? ''));
         if ($quantity === '' && $original !== '' && $name !== '') {
-            if (preg_match('/^\W*(?:q\.?\s*b\.?|quanto basta|to taste)/iu', $original) === 1 && mb_stripos($original, $name) !== false) {
+            if (preg_match('/^\W*(?:n\.?\s*b\.?|nach belieben|nach geschmack|to taste)/iu', $original) === 1 && mb_stripos($original, $name) !== false) {
                 $quantity = 'q.b.';
                 $unit = 'to_taste';
             } else {

@@ -71,7 +71,7 @@ final class YoutubeImporter {
             $attribute = $name === 'og:description' ? 'property' : 'name';
             $node = $xpath->query('//meta[@' . $attribute . '="' . $name . '"]/@content')->item(0);
             $value = trim((string)($node?->nodeValue ?? ''));
-            if ($value !== '' && preg_match('/\b(?:ingredienti|ingredients|procedimento|preparazione|instructions|directions)\b/iu', $value) === 1) {
+            if ($value !== '' && preg_match('/\b(?:zutaten|ingredients|zubereitung|anleitung|instructions|directions)\b/iu', $value) === 1) {
                 return $value;
             }
         }

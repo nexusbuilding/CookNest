@@ -9,6 +9,7 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
 use OCP\IURLGenerator;
@@ -25,6 +26,11 @@ final class PageController extends Controller {
     public function index(): TemplateResponse {
         Util::addHeader('link', ['rel' => 'manifest', 'href' => $this->urlGenerator->linkToRoute('cooknest.manifest.index')]);
         Util::addHeader('meta', ['name' => 'theme-color', 'content' => '#c8553d']);
-        return new TemplateResponse(Application::APP_ID, 'index');
+        $response = new TemplateResponse(Application::APP_ID, 'index');
+        // Import previews and web search results show recipe photos from the source site.
+        $policy = new ContentSecurityPolicy();
+        $policy->addAllowedImageDomain('https:');
+        $response->setContentSecurityPolicy($policy);
+        return $response;
     }
 }

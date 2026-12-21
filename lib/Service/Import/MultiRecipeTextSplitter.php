@@ -12,11 +12,11 @@ use OCA\CookNest\Service\TextNormalizer;
  */
 final class MultiRecipeTextSplitter {
     private const MEAL_LABELS = [
-        'colazione' => 'breakfast',
+        'frühstück' => 'breakfast',
         'breakfast' => 'breakfast',
-        'pranzo' => 'lunch',
+        'mittagessen' => 'lunch',
         'lunch' => 'lunch',
-        'cena' => 'dinner',
+        'abendessen' => 'dinner',
         'dinner' => 'dinner',
     ];
 
@@ -70,7 +70,7 @@ final class MultiRecipeTextSplitter {
         $lines = $this->lines($source);
         $starts = [];
         foreach ($lines as $index => $line) {
-            if (preg_match('/^(colazione|breakfast|pranzo|lunch|cena|dinner)\s*:\s*(.+)$/iu', $line, $match) === 1) {
+            if (preg_match('/^(frühstück|breakfast|mittagessen|lunch|abendessen|dinner)\s*:\s*(.+)$/iu', $line, $match) === 1) {
                 $starts[] = [
                     'index' => $index,
                     'title' => trim($match[2]),
@@ -99,7 +99,7 @@ final class MultiRecipeTextSplitter {
         $lines = $this->lines($source);
         $headers = [];
         foreach ($lines as $index => $line) {
-            if (preg_match('/^(?:#{1,6}\s+|(?:ricetta|recipe)\s*[:\-]\s*)(.+)$/iu', $line, $match) === 1) {
+            if (preg_match('/^(?:#{1,6}\s+|(?:rezept|recipe)\s*[:\-]\s*)(.+)$/iu', $line, $match) === 1) {
                 $headers[] = ['index' => $index, 'title' => trim($match[1])];
             }
         }
@@ -125,14 +125,14 @@ final class MultiRecipeTextSplitter {
         $inSteps = false;
         foreach ($body as $line) {
             $line = trim($line);
-            if ($line === '' || preg_match('/^(?:\+\s*)?(?:a piacere|optional)\b/iu', $line) === 1) {
+            if ($line === '' || preg_match('/^(?:\+\s*)?(?:nach belieben|optional)\b/iu', $line) === 1) {
                 continue;
             }
             if (str_starts_with($line, '>')) {
                 $inSteps = true;
                 $line = trim(ltrim($line, '>'));
             }
-            if (preg_match('/^(?:procedimento|preparazione|instructions?|directions?|method)\s*:?$/iu', $line) === 1) {
+            if (preg_match('/^(?:zubereitung|anleitung|instructions?|directions?|method)\s*:?$/iu', $line) === 1) {
                 $inSteps = true;
                 continue;
             }
@@ -145,11 +145,11 @@ final class MultiRecipeTextSplitter {
         if ($ingredients === [] && $steps === []) {
             return null;
         }
-        return $title . "\n\nIngredienti:\n" . implode("\n", $ingredients) . "\n\nProcedimento:\n" . implode("\n", $steps);
+        return $title . "\n\nZutaten:\n" . implode("\n", $ingredients) . "\n\nZubereitung:\n" . implode("\n", $steps);
     }
 
     private function isNonRecipeTitle(string $title): bool {
-        return preg_match('/\b(?:libero|free|ripetizione|leftovers?)\b/iu', $title) === 1;
+        return preg_match('/\b(?:frei|free|reste|resteessen|leftovers?)\b/iu', $title) === 1;
     }
 
     /** @return list<string> */

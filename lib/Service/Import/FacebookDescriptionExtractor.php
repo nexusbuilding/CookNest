@@ -82,7 +82,7 @@ final class FacebookDescriptionExtractor {
 
     private function score(string $value): int {
         $score = mb_strlen($value);
-        foreach (['ingredienti', 'ingredients', 'procedimento', 'preparazione', 'istruzioni', 'instructions'] as $marker) {
+        foreach (['zutaten', 'ingredients', 'zubereitung', 'anleitung', 'instructions'] as $marker) {
             if (mb_stripos($value, $marker) !== false) {
                 $score += 1000;
             }

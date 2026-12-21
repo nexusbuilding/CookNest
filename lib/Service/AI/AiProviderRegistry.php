@@ -51,7 +51,7 @@ final class AiProviderRegistry {
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
                 $config['planner'] = ['recipes' => $recipes, 'from' => $from, 'to' => $to, 'preferences' => $preferences];
-                return $provider->extractRecipe('', 'it', $config);
+                return $provider->extractRecipe('', 'de', $config);
             }
         }
         throw new ImportException('Unsupported AI provider: ' . $providerId);
@@ -100,16 +100,17 @@ final class AiProviderRegistry {
      * @param list<array<string, mixed>> $recipes
      * @param list<array{role:string,text:string}> $history
      * @param array<string, mixed>|null $focus
+     * @param array{web?:list<array<string,mixed>>,create?:bool} $extra web search results and intent hints
      * @return array<string, mixed>
      */
-    public function answer(string $userId, string $question, array $recipes, string $language, array $history = [], ?array $focus = null): array {
+    public function answer(string $userId, string $question, array $recipes, string $language, array $history = [], ?array $focus = null, array $extra = []): array {
         $config = $this->settings->ai($userId);
         $providerId = (string)$config['provider'];
         if ($providerId === 'disabled') {
             throw new ImportException('The cookbook assistant requires an enabled AI provider');
         }
         $config['userId'] = $userId;
-        $config['assistant'] = ['question' => $question, 'recipes' => $recipes, 'history' => $history, 'focus' => $focus];
+        $config['assistant'] = ['question' => $question, 'recipes' => $recipes, 'history' => $history, 'focus' => $focus, 'web' => $extra['web'] ?? null, 'create' => (bool)($extra['create'] ?? false)];
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
                 return $provider->extractRecipe('', $language, $config);

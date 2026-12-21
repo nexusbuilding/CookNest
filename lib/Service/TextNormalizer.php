@@ -19,22 +19,28 @@ final class TextNormalizer {
 
     /** @var array<string, string> */
     private const UNIT_ALIASES = [
-        'g' => 'g', 'gr' => 'g', 'grammo' => 'g', 'grammi' => 'g', 'gram' => 'g', 'grams' => 'g',
-        'kg' => 'kg', 'chilogrammo' => 'kg', 'chilogrammi' => 'kg', 'kilogram' => 'kg', 'kilograms' => 'kg',
+        'g' => 'g', 'gr' => 'g', 'gramm' => 'g', 'gram' => 'g', 'grams' => 'g',
+        'kg' => 'kg', 'kilo' => 'kg', 'kilogramm' => 'kg', 'kilogram' => 'kg', 'kilograms' => 'kg',
         'mg' => 'mg',
-        'ml' => 'ml', 'millilitro' => 'ml', 'millilitri' => 'ml',
+        'ml' => 'ml', 'milliliter' => 'ml', 'millilitre' => 'ml',
         'cl' => 'cl', 'dl' => 'dl',
-        'l' => 'l', 'lt' => 'l', 'litro' => 'l', 'litri' => 'l', 'liter' => 'l', 'liters' => 'l',
-        'tsp' => 'tsp', 'teaspoon' => 'tsp', 'teaspoons' => 'tsp', 'cucchiaino' => 'tsp', 'cucchiaini' => 'tsp',
-        'tbsp' => 'tbsp', 'tablespoon' => 'tbsp', 'tablespoons' => 'tbsp', 'cucchiaio' => 'tbsp', 'cucchiai' => 'tbsp',
-        'cup' => 'cup', 'cups' => 'cup', 'tazza' => 'cup', 'tazze' => 'cup',
+        'l' => 'l', 'lt' => 'l', 'liter' => 'l', 'litre' => 'l', 'liters' => 'l',
+        'tl' => 'TL', 'teeloffel' => 'TL', 'teeloeffel' => 'TL', 'tsp' => 'TL', 'teaspoon' => 'TL', 'teaspoons' => 'TL',
+        'el' => 'EL', 'essloffel' => 'EL', 'essloeffel' => 'EL', 'tbsp' => 'EL', 'tablespoon' => 'EL', 'tablespoons' => 'EL',
+        'tasse' => 'Tasse', 'tassen' => 'Tasse', 'cup' => 'Tasse', 'cups' => 'Tasse',
         'oz' => 'oz', 'ounce' => 'oz', 'ounces' => 'oz',
         'lb' => 'lb', 'lbs' => 'lb', 'pound' => 'lb', 'pounds' => 'lb',
-        'pz' => 'pc', 'pezzo' => 'pc', 'pezzi' => 'pc', 'piece' => 'pc', 'pieces' => 'pc', 'pc' => 'pc',
-        'spicchio' => 'clove', 'spicchi' => 'clove', 'clove' => 'clove', 'cloves' => 'clove',
-        'pizzico' => 'pinch', 'pizzichi' => 'pinch', 'pinch' => 'pinch',
-        'q.b.' => 'to_taste', 'qb' => 'to_taste', 'quanto basta' => 'to_taste', 'to taste' => 'to_taste',
+        'stk' => 'Stk.', 'stuck' => 'Stk.', 'stueck' => 'Stk.', 'pc' => 'Stk.', 'pcs' => 'Stk.', 'piece' => 'Stk.', 'pieces' => 'Stk.',
+        'zehe' => 'Zehe', 'zehen' => 'Zehe', 'clove' => 'Zehe', 'cloves' => 'Zehe',
+        'prise' => 'Prise', 'prisen' => 'Prise', 'pinch' => 'Prise',
+        'msp' => 'Msp.', 'messerspitze' => 'Msp.',
+        'bund' => 'Bund', 'bunch' => 'Bund',
+        'dose' => 'Dose', 'dosen' => 'Dose', 'can' => 'Dose', 'cans' => 'Dose',
+        'pck' => 'Pck.', 'packung' => 'Pck.', 'packchen' => 'Pck.', 'paeckchen' => 'Pck.', 'package' => 'Pck.',
+        'scheibe' => 'Scheibe', 'scheiben' => 'Scheibe', 'slice' => 'Scheibe', 'slices' => 'Scheibe',
+        'n b' => 'to_taste', 'nach belieben' => 'to_taste', 'nach geschmack' => 'to_taste', 'to taste' => 'to_taste',
     ];
+
 
     public function normalizeName(string $value): string {
         $value = trim(mb_strtolower($value));
@@ -113,14 +119,14 @@ final class TextNormalizer {
             return ((int)($m[1] ?? 0) * 1440) + ((int)($m[2] ?? 0) * 60) + (int)($m[3] ?? 0) + (int)ceil(((int)($m[4] ?? 0)) / 60);
         }
         $minutes = 0;
-        if (preg_match_all('/(\d+(?:[.,]\d+)?)\s*(d|day|days|giorno|giorni|h|hr|hour|hours|ora|ore|min|mins|minute|minutes|minuto|minuti|s|sec|second|seconds|secondo|secondi)/i', $value, $matches, PREG_SET_ORDER)) {
+        if (preg_match_all('/(\d+(?:[.,]\d+)?)\s*(d|day|days|tag|tage|tagen|h|hr|hour|hours|std|stunde|stunden|min|mins|minute|minutes|minuten|s|sec|sek|second|seconds|sekunde|sekunden)/i', $value, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $match) {
                 $number = (float)str_replace(',', '.', $match[1]);
                 $unit = mb_strtolower($match[2]);
                 $minutes += match ($unit) {
-                    'd', 'day', 'days', 'giorno', 'giorni' => (int)round($number * 1440),
-                    'h', 'hr', 'hour', 'hours', 'ora', 'ore' => (int)round($number * 60),
-                    's', 'sec', 'second', 'seconds', 'secondo', 'secondi' => (int)ceil($number / 60),
+                    'd', 'day', 'days', 'tag', 'tage', 'tagen' => (int)round($number * 1440),
+                    'h', 'hr', 'hour', 'hours', 'std', 'stunde', 'stunden' => (int)round($number * 60),
+                    's', 'sec', 'sek', 'second', 'seconds', 'sekunde', 'sekunden' => (int)ceil($number / 60),
                     default => (int)round($number),
                 };
             }

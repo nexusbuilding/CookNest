@@ -80,12 +80,16 @@ export const api = {
 	updateShoppingItem: (listId: number, itemId: number, item: Partial<ShoppingItem>) => call<{ item: ShoppingItem }>('put', `/shopping/${listId}/items/${itemId}`, { item }).then(r => r.item),
 	deleteShoppingList: (id: number) => call('delete', `/shopping/${id}`),
 
-	assistant: (question: string, history: AssistantTurn[] = [], recipeId?: number) => call<{ response: AssistantAnswer }>('post', '/assistant/chat', {
+	assistant: (question: string, history: AssistantTurn[] = [], recipeId?: number, options: { web?: boolean, create?: boolean } = {}) => call<{ response: AssistantAnswer }>('post', '/assistant/chat', {
 		question,
 		history,
 		recipeId,
+		web: options.web ?? false,
+		create: options.create ?? false,
 		language: (document.documentElement.lang || 'de').slice(0, 2),
 	}).then(r => r.response),
+
+	assistantCapabilities: () => call<{ capabilities: { webSearch: boolean } }>('get', '/assistant/capabilities').then(r => r.capabilities),
 
 	settings: () => call<{ settings: Record<string, unknown> }>('get', '/settings'),
 	saveSettings: (settings: Record<string, unknown>) => call<{ settings: Record<string, unknown> }>('put', '/settings', { settings }),

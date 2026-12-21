@@ -12,12 +12,12 @@ use OCA\CookNest\Service\TextNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class TextRecipeParserTest extends TestCase {
-    public function testStructuredItalianText(): void {
+    public function testStructuredGermanText(): void {
         $text = new TextNormalizer();
         $ingredients = new IngredientParser($text);
         $parser = new TextRecipeParser($ingredients, new RecipeNormalizer($ingredients, $text, new DifficultyNormalizer()), $text);
-        $recipe = $parser->parse("Pasta al pomodoro\nPorzioni: 2\nTempo di preparazione: 10 minuti\nDifficoltà: facile\nIngredienti:\n200 g pasta\n150 g pomodoro\nProcedimento:\n1. Cuocere la pasta.\n2. Condire con il pomodoro.", ['language' => 'it']);
-        self::assertSame('Pasta al pomodoro', $recipe['title']);
+        $recipe = $parser->parse("Nudeln mit Tomatensoße\nPortionen: 2\nVorbereitungszeit: 10 Minuten\nSchwierigkeit: einfach\nZutaten:\n200 g Nudeln\n150 g Tomaten\nZubereitung:\n1. Nudeln kochen.\n2. Mit der Tomatensoße vermischen.", ['language' => 'de']);
+        self::assertSame('Nudeln mit Tomatensoße', $recipe['title']);
         self::assertSame(2, $recipe['servings']);
         self::assertSame(10, $recipe['prepTime']);
         self::assertSame('2', $recipe['difficulty']);

@@ -60,3 +60,5 @@ Binary content is served by regular routes (same authentication):
 | GET | `/taxonomy` | Categories, tags, tools, ingredients, … |
 | GET | `/stats` | Dashboard numbers |
 | GET/PUT | `/settings` | Per-user settings |
+| GET | `/assistant/capabilities` | `{ capabilities: { webSearch } }` |
+| POST | `/assistant/chat` | `{ question, history?: [{role,text}], recipeId?, language?, web?: bool, create?: bool }` → `{ response: { answer, recommendations, webRecommendations, webSearched, webError, generatedRecipe } }`. `generatedRecipe` is a full recipe object (plus `missing`) that can be posted to `/recipes`. |

@@ -9,19 +9,19 @@ use OCA\CookNest\Service\TextNormalizer;
 use PHPUnit\Framework\TestCase;
 
 final class IngredientParserTest extends TestCase {
-    public function testItalianIngredient(): void {
-        $ingredient = (new IngredientParser(new TextNormalizer()))->parse('2 ½ tazze farina, setacciata');
-        self::assertSame('farina', $ingredient['name']);
-        self::assertSame('cup', $ingredient['unit']);
+    public function testGermanIngredient(): void {
+        $ingredient = (new IngredientParser(new TextNormalizer()))->parse('2 ½ Tassen Mehl, gesiebt');
+        self::assertSame('Mehl', $ingredient['name']);
+        self::assertSame('Tasse', $ingredient['unit']);
         self::assertEqualsWithDelta(2.5, $ingredient['amount'], 0.0001);
-        self::assertSame('setacciata', $ingredient['notes']);
+        self::assertSame('gesiebt', $ingredient['notes']);
     }
 
     public function testIngredientWithQuantityAfterName(): void {
-        $ingredient = (new IngredientParser(new TextNormalizer()))->parse('baccalà 600 g ammollato e dissalato');
-        self::assertSame('baccalà', $ingredient['name']);
+        $ingredient = (new IngredientParser(new TextNormalizer()))->parse('Kabeljau 600 g gewässert und entsalzen');
+        self::assertSame('Kabeljau', $ingredient['name']);
         self::assertSame('600', $ingredient['quantity']);
         self::assertSame('g', $ingredient['unit']);
-        self::assertSame('ammollato e dissalato', $ingredient['notes']);
+        self::assertSame('gewässert und entsalzen', $ingredient['notes']);
     }
 }

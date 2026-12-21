@@ -16,7 +16,7 @@
 			<div class="cn-public__cols">
 				<section>
 					<h2>{{ tr('Ingredients') }}</h2>
-					<ul><li v-for="(ing, i) in recipe.ingredients" :key="i"><b>{{ ing.quantity }} {{ ing.unit }}</b> {{ ing.name }}</li></ul>
+					<ul><li v-for="(ing, i) in recipe.ingredients" :key="i"><b>{{ ing.quantity }} {{ unitLabel(ing.unit) }}</b> {{ ing.name }}</li></ul>
 				</section>
 				<section>
 					<h2>{{ tr('Preparation') }}</h2>
@@ -36,7 +36,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField'
 import type { Recipe } from '../types'
-import { formatMinutes, plural, tr } from '../utils/format'
+import { formatMinutes, plural, tr, unitLabel } from '../utils/format'
 
 const props = defineProps<{ token: string }>()
 const recipe = ref<Recipe | null>(null)

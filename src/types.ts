@@ -88,4 +88,13 @@ export interface DashboardStats {
 export type Taxonomy = Record<string, NamedEntity[] | string[]>
 
 export interface AssistantTurn { role: 'user' | 'assistant', text: string }
-export interface AssistantAnswer { answer: string, recommendations: Array<{ recipe: Recipe & { id: number }, reason: string }> }
+export interface WebRecipe { index: number, url: string, title: string, site: string, image: string | null, description: string, ingredients: string[], totalTime: number, servings: number }
+export type GeneratedRecipe = Recipe & { missing?: string[] }
+export interface AssistantAnswer {
+	answer: string
+	recommendations: Array<{ recipe: Recipe & { id: number }, reason: string }>
+	webRecommendations?: Array<{ result: WebRecipe, reason: string }>
+	webSearched?: boolean
+	webError?: string | null
+	generatedRecipe?: GeneratedRecipe | null
+}

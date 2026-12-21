@@ -19,13 +19,13 @@ final class MultiRecipeTextSplitterTest extends TestCase {
         $ingredients = new IngredientParser($text);
         $parser = new TextRecipeParser($ingredients, new RecipeNormalizer($ingredients, $text, new DifficultyNormalizer()), $text);
         $splitter = new MultiRecipeTextSplitter($parser, $text);
-        $source = "Colazione: porridge alle mele\n50 g avena\n1 mela\n> Cuoci l'avena e aggiungi la mela.\n\nPranzo: zuppa di ceci\n200 g ceci\n1 carota\n> Cuoci i ceci con la carota.\n\nCena: riso alle verdure\n80 g riso\n100 g zucchine\n> Cuoci il riso e le zucchine.";
-        $initial = new ImportResult($parser->parse($source, ['language' => 'it']), $source, 'document-text-extraction');
+        $source = "Frühstück: Apfel-Porridge\n50 g Haferflocken\n1 Apfel\n> Haferflocken kochen und den Apfel dazugeben.\n\nMittagessen: Kichererbsensuppe\n200 g Kichererbsen\n1 Karotte\n> Kichererbsen mit der Karotte kochen.\n\nAbendessen: Gemüsereis\n80 g Reis\n100 g Zucchini\n> Reis und Zucchini garen.";
+        $initial = new ImportResult($parser->parse($source, ['language' => 'de']), $source, 'document-text-extraction');
 
-        $results = $splitter->split($initial, 'file', ['language' => 'it']);
+        $results = $splitter->split($initial, 'file', ['language' => 'de']);
 
         self::assertCount(3, $results);
-        self::assertSame('porridge alle mele', $results[0]->recipe['title']);
+        self::assertSame('Apfel-Porridge', $results[0]->recipe['title']);
         self::assertSame('breakfast', $results[0]->recipe['mealType']);
         self::assertCount(2, $results[1]->recipe['ingredients']);
         self::assertCount(1, $results[2]->recipe['steps']);

@@ -40,7 +40,7 @@
 				</div>
 				<p v-if="step?.notes" class="cn-muted cn-cook__notes">{{ step.notes }}</p>
 				<ul v-if="stepIngredients.length" class="cn-cook__used">
-					<li v-for="(ing, i) in stepIngredients" :key="i" class="cn-chip">{{ ing.quantity }} {{ ing.unit ?? '' }} {{ ing.name }}</li>
+					<li v-for="(ing, i) in stepIngredients" :key="i" class="cn-chip">{{ ing.quantity }} {{ unitLabel(ing.unit) }} {{ ing.name }}</li>
 				</ul>
 			</div>
 			<div v-else class="cn-cook__done">
@@ -58,7 +58,7 @@
 			<h3>{{ tr('Ingredients') }}</h3>
 			<ul>
 				<li v-for="(ing, i) in recipe.ingredients" :key="i" :class="{ done: done.has(i) }" @click="done.has(i) ? done.delete(i) : done.add(i)">
-					<b>{{ ing.quantity }} {{ ing.unit ?? '' }}</b> {{ ing.name }}
+					<b>{{ ing.quantity }} {{ unitLabel(ing.unit) }}</b> {{ ing.name }}
 				</li>
 			</ul>
 		</aside>
@@ -111,7 +111,7 @@ import TimerOutline from 'vue-material-design-icons/TimerOutline.vue'
 import AssistantChat from '../components/AssistantChat.vue'
 import { api } from '../api'
 import type { Recipe } from '../types'
-import { formatClock, tr } from '../utils/format'
+import { formatClock, tr, unitLabel } from '../utils/format'
 
 interface Timer { id: number, label: string, remaining: number, running: boolean, notified: boolean }
 

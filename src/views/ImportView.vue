@@ -62,7 +62,7 @@
 				</NcNoteCard>
 				<div class="cn-import__cols">
 					<ul>
-						<li v-for="(ing, i) in preview.recipe.ingredients" :key="i"><b>{{ ing.quantity }} {{ ing.unit }}</b> {{ ing.name }}</li>
+						<li v-for="(ing, i) in preview.recipe.ingredients" :key="i"><b>{{ ing.quantity }} {{ unitLabel(ing.unit) }}</b> {{ ing.name }}</li>
 					</ul>
 					<ol>
 						<li v-for="(step, i) in preview.recipe.steps" :key="i">{{ step.text }}</li>
@@ -84,8 +84,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
@@ -102,9 +102,10 @@ import TextBox from 'vue-material-design-icons/TextBox.vue'
 import { api, mediaUrl } from '../api'
 import type { ImportPreview } from '../types'
 import { storeImportDraft } from '../utils/draft'
-import { formatMinutes, plural, tr } from '../utils/format'
+import { formatMinutes, plural, tr, unitLabel } from '../utils/format'
 
 const router = useRouter()
+const route = useRoute()
 const tabs = [
 	{ id: 'url', label: tr('Link'), icon: Link },
 	{ id: 'text', label: tr('Text'), icon: TextBox },
@@ -124,6 +125,15 @@ const ready = computed(() => mode.value === 'url' ? /^https?:\/\/\S+$/.test(url.
 
 const onPick = (e: Event) => { file.value = (e.target as HTMLInputElement).files?.[0] ?? null }
 const onDrop = (e: DragEvent) => { dragOver.value = false; file.value = e.dataTransfer?.files?.[0] ?? null }
+
+onMounted(() => {
+	const linked = typeof route.query.url === 'string' ? route.query.url : ''
+	if (/^https?:\/\/\S+$/.test(linked)) {
+		mode.value = 'url'
+		url.value = linked
+		run()
+	}
+})
 
 async function run() {
 	busy.value = true

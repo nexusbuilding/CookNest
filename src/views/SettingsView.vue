@@ -32,6 +32,20 @@
 			</section>
 
 			<section class="cn-card cn-settings__panel">
+				<h2>{{ tr('Web search for the kitchen assistant') }}</h2>
+				<p class="cn-muted">{{ tr('Lets the assistant look for recipes on the internet, for example for the ingredients you still have. Only the search words are sent to the search service.') }}</p>
+				<NcSelect v-model="webProvider" :options="webOptions" :input-label="tr('Search service')" :clearable="false" />
+				<template v-if="settings.webSearchProvider === 'searxng'">
+					<NcTextField v-model="settings.webSearchEndpoint as string" :label="tr('SearXNG address')" placeholder="https://search.example.org" />
+					<p class="cn-muted">{{ tr('Your own SearXNG instance. The JSON output format must be enabled in its settings.yml (search → formats: html, json).') }}</p>
+				</template>
+				<template v-if="settings.webSearchProvider === 'brave'">
+					<NcPasswordField v-model="webKey" :label="settings.hasWebSearchApiKey ? tr('API key (saved – leave empty to keep)') : tr('Brave Search API key')" />
+					<p class="cn-muted">{{ tr('Get a key at api-dashboard.search.brave.com. The free plan is enough for personal use.') }}</p>
+				</template>
+			</section>
+
+			<section class="cn-card cn-settings__panel">
 				<h2>{{ tr('Text recognition (OCR)') }}</h2>
 				<p class="cn-muted">{{ tr('Reads recipes from photos and scanned PDFs. Local mode needs tesseract and pdftotext on the server.') }}</p>
 				<NcSelect v-model="ocrProvider" :options="ocrOptions" :input-label="tr('Provider')" :clearable="false" />
@@ -73,6 +87,7 @@ const settings = ref<Record<string, unknown> | null>(null)
 const saving = ref(false)
 const aiKey = ref('')
 const ocrKey = ref('')
+const webKey = ref('')
 const apiBase = window.location.origin + generateOcsUrl('/apps/cooknest/api/v1')
 
 const measurementOptions: Option[] = [{ id: 'metric', label: tr('Metric (g, ml)') }, { id: 'imperial', label: tr('Imperial (oz, cups)') }]
@@ -88,6 +103,7 @@ const aiOptions: Option[] = [
 	{ id: 'localai', label: 'LocalAI' },
 	{ id: 'custom', label: tr('Other OpenAI-compatible') },
 ]
+const webOptions: Option[] = [{ id: 'disabled', label: tr('Off') }, { id: 'searxng', label: tr('SearXNG (self-hosted)') }, { id: 'brave', label: 'Brave Search API' }]
 const ocrOptions: Option[] = [{ id: 'disabled', label: tr('Off') }, { id: 'local', label: tr('Local (tesseract / pdftotext)') }, { id: 'external', label: tr('External service') }]
 
 const bind = (key: string, options: Option[]) => computed({
@@ -97,6 +113,7 @@ const bind = (key: string, options: Option[]) => computed({
 const measurement = bind('measurementSystem', measurementOptions)
 const aiProvider = bind('aiProvider', aiOptions)
 const ocrProvider = bind('ocrProvider', ocrOptions)
+const webProvider = bind('webSearchProvider', webOptions)
 
 async function save() {
 	if (!settings.value) return
@@ -105,9 +122,10 @@ async function save() {
 	for (const key of Object.keys(payload)) if (key.startsWith('has')) delete payload[key]
 	if (aiKey.value) payload.aiApiKey = aiKey.value
 	if (ocrKey.value) payload.ocrApiKey = ocrKey.value
+	if (webKey.value) payload.webSearchApiKey = webKey.value
 	try {
 		settings.value = (await api.saveSettings(payload)).settings
-		aiKey.value = ocrKey.value = ''
+		aiKey.value = ocrKey.value = webKey.value = ''
 		showSuccess(tr('Settings saved'))
 	} catch (e) {
 		showError((e as Error).message)

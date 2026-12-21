@@ -17,6 +17,12 @@ final class AssistantController extends BaseController {
     }
 
     #[NoAdminRequired]
+    #[ApiRoute(verb: 'GET', url: '/api/v1/assistant/capabilities')]
+    public function capabilities(): DataResponse {
+        return $this->respond(fn (): array => ['capabilities' => $this->assistant->capabilities()]);
+    }
+
+    #[NoAdminRequired]
     #[ApiRoute(verb: 'POST', url: '/api/v1/assistant/chat')]
     public function chat(): DataResponse {
         return $this->respond(function (): array {
@@ -27,6 +33,8 @@ final class AssistantController extends BaseController {
                 (string)$this->request->getParam('language', 'de'),
                 is_array($history) ? array_values($history) : [],
                 is_numeric($recipeId) ? (int)$recipeId : null,
+                filter_var($this->request->getParam('web', false), FILTER_VALIDATE_BOOLEAN),
+                filter_var($this->request->getParam('create', false), FILTER_VALIDATE_BOOLEAN),
             )];
         });
     }

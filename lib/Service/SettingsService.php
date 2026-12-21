@@ -32,6 +32,8 @@ final class SettingsService {
         'maxImportBytes' => '3000000',
         'googleImageSearchEngineId' => '',
         'coverImageProvider' => 'google',
+        'webSearchProvider' => 'disabled',
+        'webSearchEndpoint' => '',
     ];
 
     public function __construct(private IConfig $config, private ICrypto $crypto) {
@@ -55,12 +57,14 @@ final class SettingsService {
         $result['hasGoogleImageSearchApiKey'] = $this->secret($userId, 'googleImageSearchApiKey') !== '';
         $result['hasPexelsApiKey'] = $this->secret($userId, 'pexelsApiKey') !== '';
         $result['hasUnsplashAccessKey'] = $this->secret($userId, 'unsplashAccessKey') !== '';
+        $result['hasWebSearchApiKey'] = $this->secret($userId, 'webSearchApiKey') !== '';
         if ($includeSecrets) {
             $result['aiApiKey'] = $this->secret($userId, 'aiApiKey');
             $result['ocrApiKey'] = $this->secret($userId, 'ocrApiKey');
             $result['googleImageSearchApiKey'] = $this->secret($userId, 'googleImageSearchApiKey');
             $result['pexelsApiKey'] = $this->secret($userId, 'pexelsApiKey');
             $result['unsplashAccessKey'] = $this->secret($userId, 'unsplashAccessKey');
+            $result['webSearchApiKey'] = $this->secret($userId, 'webSearchApiKey');
         }
         return $result;
     }
@@ -79,6 +83,9 @@ final class SettingsService {
                 continue;
             }
             if ($key === 'ocrProvider' && !in_array($value, ['disabled', 'local', 'external'], true)) {
+                continue;
+            }
+            if ($key === 'webSearchProvider' && !in_array($value, ['disabled', 'searxng', 'brave'], true)) {
                 continue;
             }
             if ($key === 'coverImageProvider' && !in_array($value, ['google', 'pexels', 'unsplash'], true)) {
@@ -103,7 +110,7 @@ final class SettingsService {
             }
             $this->config->setUserValue($userId, Application::APP_ID, $key, $value);
         }
-        foreach (['aiApiKey', 'ocrApiKey', 'googleImageSearchApiKey', 'pexelsApiKey', 'unsplashAccessKey'] as $key) {
+        foreach (['aiApiKey', 'ocrApiKey', 'googleImageSearchApiKey', 'pexelsApiKey', 'unsplashAccessKey', 'webSearchApiKey'] as $key) {
             $clearKey = 'clear' . ucfirst($key);
             if (($values[$clearKey] ?? false) === true || ($values[$clearKey] ?? '') === '1') {
                 $this->config->deleteUserValue($userId, Application::APP_ID, $key);
@@ -136,6 +143,16 @@ final class SettingsService {
             'plannerPreferences' => $settings['plannerPreferences'],
             'plannerCookingTime' => $settings['plannerCookingTime'],
             'plannerServings' => $settings['plannerServings'],
+        ];
+    }
+
+    /** @return array{provider:string,endpoint:string,apiKey:string} */
+    public function webSearch(string $userId): array {
+        $settings = $this->get($userId, true);
+        return [
+            'provider' => (string)$settings['webSearchProvider'],
+            'endpoint' => trim((string)$settings['webSearchEndpoint']),
+            'apiKey' => (string)$settings['webSearchApiKey'],
         ];
     }
 

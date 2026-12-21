@@ -7,9 +7,9 @@ namespace OCA\CookNest\Service\Import;
 use OCA\CookNest\Service\TextNormalizer;
 
 final class TextRecipeParser {
-    private const INGREDIENT_HEADERS = ['ingredienti', 'ingredients', 'ingredientes', 'ingrédients', 'zutaten'];
-    private const STEP_HEADERS = ['procedimento', 'preparazione', 'istruzioni', 'instructions', 'directions', 'method', 'preparation', 'préparation', 'zubereitung'];
-    private const TOOL_HEADERS = ['strumenti', 'utensili', 'attrezzatura', 'tools', 'equipment', 'matériel', 'geräte'];
+    private const INGREDIENT_HEADERS = ['zutaten', 'ingredients', 'ingredientes', 'ingrédients'];
+    private const STEP_HEADERS = ['zubereitung', 'anleitung', 'so geht\'s', 'so gehts', 'instructions', 'directions', 'method', 'preparation', 'préparation'];
+    private const TOOL_HEADERS = ['küchengeräte', 'geräte', 'utensilien', 'tools', 'equipment', 'matériel'];
 
     public function __construct(
         private IngredientParser $ingredients,
@@ -90,17 +90,17 @@ final class TextRecipeParser {
 
         $metadataText = implode("\n", $sections['intro']);
         $data = [
-            'title' => $title !== '' ? $title : 'Imported recipe',
+            'title' => $title !== '' ? $title : 'Importiertes Rezept',
             'description' => $hints['description'] ?? null,
             'language' => $hints['language'] ?? 'en',
             'imagePath' => $hints['image'] ?? null,
             'sourceUrl' => $hints['sourceUrl'] ?? null,
-            'servings' => $this->number($metadataText, '/(?:porzioni|dosi|servings|serves|yield)\s*[:\-]?\s*(\d+)/iu', 1),
-            'prepTime' => $this->duration($metadataText, ['tempo di preparazione', 'preparazione', 'prep time', 'preparation time']),
-            'cookTime' => $this->duration($metadataText, ['tempo di cottura', 'cottura', 'cook time', 'cooking time']),
-            'restTime' => $this->duration($metadataText, ['tempo di riposo', 'riposo', 'rest time']),
-            'totalTime' => $this->duration($metadataText, ['tempo totale', 'total time']),
-            'difficulty' => $this->capture($metadataText, '/(?:difficoltà|difficulty)\s*[:\-]\s*([^\n]+)/iu'),
+            'servings' => $this->number($metadataText, '/(?:portionen|personen|servings|serves|yield)\s*[:\-]?\s*(\d+)/iu', 1),
+            'prepTime' => $this->duration($metadataText, ['vorbereitungszeit', 'arbeitszeit', 'vorbereitung', 'prep time', 'preparation time']),
+            'cookTime' => $this->duration($metadataText, ['kochzeit', 'backzeit', 'garzeit', 'cook time', 'cooking time']),
+            'restTime' => $this->duration($metadataText, ['ruhezeit', 'wartezeit', 'rest time']),
+            'totalTime' => $this->duration($metadataText, ['gesamtzeit', 'total time']),
+            'difficulty' => $this->capture($metadataText, '/(?:schwierigkeitsgrad|schwierigkeit|difficulty)\s*[:\-]\s*([^\n]+)/iu'),
             'ingredients' => $ingredients,
             'steps' => $steps,
             'tools' => $tools,
@@ -109,24 +109,24 @@ final class TextRecipeParser {
     }
 
     /**
-     * Captions often write "q.b. burro, zucchero ed erba cipollina" as one line.
+     * Captions often write "nach Belieben Butter, Zucker und Schnittlauch" as one line.
      *
      * @return list<string>
      */
     private function expandToTaste(string $line): array {
-        if (preg_match('/^\W*(?:q\.?\s*b\.?|quanto basta)\s+(.+)$/iu', $line, $m) !== 1) {
+        if (preg_match('/^\W*(?:n\.?\s*b\.?|nach belieben|nach geschmack)\s+(.+)$/iu', $line, $m) !== 1) {
             return [$line];
         }
-        $parts = preg_split('/\s*,\s*|\s+ed\s+/iu', rtrim(trim($m[1]), '.')) ?: [];
+        $parts = preg_split('/\s*,\s*|\s+(?:und|and)\s+/iu', rtrim(trim($m[1]), '.')) ?: [];
         $parts = array_values(array_filter(array_map('trim', $parts), static fn (string $part): bool => $part !== ''));
         if (count($parts) < 2) {
             return [$line];
         }
-        return array_map(static fn (string $part): string => 'q.b. ' . $part, $parts);
+        return array_map(static fn (string $part): string => 'n. B. ' . $part, $parts);
     }
 
     private function cleanTitle(string $title): string {
-        $title = preg_replace('/\s*[\p{So}\x{FE0F}\x{200D}]*\s*(?:ingredienti|ingredients)\b.*$/isu', '', $title) ?? $title;
+        $title = preg_replace('/\s*[\p{So}\x{FE0F}\x{200D}]*\s*(?:zutaten|ingredients)\b.*$/isu', '', $title) ?? $title;
         $title = preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N})!?]+$/u', '', trim($title)) ?? $title;
         return trim($title);
     }
@@ -143,7 +143,7 @@ final class TextRecipeParser {
 
     private function header(string $line): ?string {
         $normalized = $this->text->normalizeName(rtrim($line, ':'));
-        if (in_array($normalized, self::INGREDIENT_HEADERS, true) || preg_match('/^(?:ingredienti|ingredients) (?:per|for)\b/iu', $normalized) === 1) {
+        if (in_array($normalized, self::INGREDIENT_HEADERS, true) || preg_match('/^(?:zutaten|ingredients) (?:für|fuer|for)\b/iu', $normalized) === 1) {
             return 'ingredients';
         }
         if (in_array($normalized, self::STEP_HEADERS, true)) {
@@ -152,7 +152,7 @@ final class TextRecipeParser {
         if (in_array($normalized, self::TOOL_HEADERS, true)) {
             return 'tools';
         }
-        if (preg_match('/^(?:valori nutrizionali|nutrition|considerazioni|considerations|note|notes|hashtag)/iu', $normalized) === 1) {
+        if (preg_match('/^(?:nährwert|nahrwert|naehrwert|nutrition|hinweis|tipps?|considerations|notizen|notes|hashtag)/iu', $normalized) === 1) {
             return 'ignore';
         }
         return null;
@@ -160,13 +160,13 @@ final class TextRecipeParser {
 
     private function prepareSocialCaption(string $source): string {
         $emojiPrefix = '[\\p{So}\\p{Sk}\\x{FE0F}\\x{200D}]+\\s*';
-        $ingredientHeader = '(?:ingredienti|ingredients)(?:\\s+(?:per|for)\\s+[^:\\n]+)?\\s*:';
-        $stepHeader = '(?:procedimento|preparazione|istruzioni|instructions|directions|method|preparation)\\s*:';
+        $ingredientHeader = '(?:zutaten|ingredients)(?:\\s+(?:für|for)\\s+[^:\\n]+)?\\s*:';
+        $stepHeader = '(?:zubereitung|anleitung|instructions|directions|method|preparation)\\s*:';
         foreach ([$ingredientHeader, $stepHeader] as $header) {
             $source = preg_replace('/(?:^|\\n)\\s*(' . $header . ')\\s*/imu', "\n$1\n", $source) ?? $source;
             $source = preg_replace('/' . $emojiPrefix . '(' . $header . ')\\s*/iu', "\n$1\n", $source) ?? $source;
         }
-        $stopHeader = '(?:valori nutrizionali|nutrition|considerazioni|considerations)(?:[^:\\n]*)\\s*:';
+        $stopHeader = '(?:nährwerte|naehrwerte|nährwertangaben|nutrition|hinweise|tipps?|considerations)(?:[^:\\n]*)\\s*:';
         $source = preg_replace('/(?:^|\\n)\\s*(' . $stopHeader . ')\\s*/imu', "\n$1\n", $source) ?? $source;
         return preg_replace('/' . $emojiPrefix . '(' . $stopHeader . ')\\s*/iu', "\n$1\n", $source) ?? $source;
     }
@@ -176,18 +176,18 @@ final class TextRecipeParser {
         $names = [];
         foreach ($ingredients as $ingredient) {
             $name = trim((string)($ingredient['name'] ?? ''));
-            if ($name !== '' && !str_starts_with(mb_strtolower($name), 'q.b.')) {
+            if ($name !== '' && preg_match('/^(?:n\.\s*b\.|nach belieben)/iu', $name) !== 1) {
                 $names[] = $name;
             }
             if (count($names) === 2) {
                 break;
             }
         }
-        return count($names) >= 2 ? $names[0] . ' e ' . $names[1] : ($names[0] ?? 'Imported recipe');
+        return count($names) >= 2 ? $names[0] . ' mit ' . $names[1] : ($names[0] ?? 'Importiertes Rezept');
     }
 
     private function isDateTitle(string $title): bool {
-        return preg_match('/^\\d{1,2}\\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\\s+\\d{4}$/iu', $title) === 1;
+        return preg_match('/^\\d{1,2}\\.?\\s+(?:januar|februar|märz|maerz|april|mai|juni|juli|august|september|oktober|november|dezember|january|february|march|june|july|october|december)\\s+\\d{4}$/iu', $title) === 1;
     }
 
     /** @param list<string> $lines @return list<string> */

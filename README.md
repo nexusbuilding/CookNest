@@ -13,6 +13,7 @@
 - 🗓️ **Essensplaner** pro Woche mit Drag & Drop und „Einkaufsliste für diese Woche“
 - 🛒 **Einkaufslisten** nach Kategorien gruppiert, mit Fortschrittsbalken
 - 🤖 **Optionale KI** (Nextcloud Assistent, OpenAI-kompatibel, Anthropic, Gemini) für bessere Importe und Planvorschläge
+- ✨ **Kochassistent**: schlägt passende eigene Rezepte vor, erfindet aus deinen Resten ein neues Gericht (als Rezept speicherbar) und sucht auf Wunsch im Internet nach Rezepten (SearXNG oder Brave Search), die du mit einem Klick importierst
 - 🌙 Hell/Dunkel-Modus und mobile Ansicht über das Nextcloud-Design
 - 📱 **API für iOS/Android** (siehe [docs/API.md](docs/API.md))
 
@@ -49,4 +50,4 @@ make test                 # PHP-Smoke-Tests, PHPUnit, TypeScript-Check
 
 ## Lizenz
 
-MIT – siehe [LICENSE](LICENSE) und [NOTICE](NOTICE).
+MIT – siehe [LICENSE](LICENSE).
