@@ -255,6 +255,7 @@ T = {
 "{results} results for “Rezept Pfannkuchen”, {recipes} of them with a readable recipe.":"{results} Treffer für „Rezept Pfannkuchen“, davon {recipes} mit lesbarem Rezept.","Example: {title}":"Beispiel: {title}",
 "No AI provider is selected. Choose one in the settings first.":"Es ist kein KI-Anbieter ausgewählt. Wähle zuerst einen in den Einstellungen.",
 "Saved chats":"Gespeicherte Chats","New chat":"Neuer Chat","Your chats are saved here automatically.":"Deine Chats werden hier automatisch gespeichert.","Delete chat":"Chat löschen","Delete the chat “{title}”?":"Den Chat „{title}“ löschen?","Chat not found":"Chat nicht gefunden","Message not found":"Nachricht nicht gefunden",
+"Technical detail: %s":"Technische Ursache: %s",
 }
 P = {
 "_Show %n step_::_Show %n steps_":["%n Schritt anzeigen","%n Schritte anzeigen"],

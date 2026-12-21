@@ -468,6 +468,7 @@ OC.L10N.register(
  "Delete the chat “{title}”?": "Den Chat „{title}“ löschen?",
  "Chat not found": "Chat nicht gefunden",
  "Message not found": "Nachricht nicht gefunden",
+ "Technical detail: %s": "Technische Ursache: %s",
  "_Show %n step_::_Show %n steps_": [
   "%n Schritt anzeigen",
   "%n Schritte anzeigen"

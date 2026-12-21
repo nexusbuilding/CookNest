@@ -28,7 +28,13 @@ final class ErrorMessages {
         if ($known === null) {
             return $this->l10n->t('An unexpected error occurred: %s. Details are in the Nextcloud log.', [$this->shorten($e->getMessage())]);
         }
-        return $this->l10n->t($known->getMessage(), $known->getParams());
+        $text = $this->l10n->t($known->getMessage(), $known->getParams());
+        $cause = $known->getPrevious();
+        if ($cause !== null && !$cause instanceof CookNestException && !str_contains($text, $this->shorten($cause->getMessage(), 60))) {
+            // Show the low-level reason too, so problems can be diagnosed without the server log.
+            $text .= ' ' . $this->l10n->t('Technical detail: %s', [$this->shorten($cause->getMessage(), 220)]);
+        }
+        return $text;
     }
 
     /**
