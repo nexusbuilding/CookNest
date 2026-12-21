@@ -1,4 +1,5 @@
 <template>
+	<Teleport to="body">
 	<div class="cn-cook" @keydown="onKey" tabindex="-1" ref="rootEl" @touchstart.passive="touchStart" @touchend.passive="touchEnd">
 		<header class="cn-cook__bar">
 			<NcButton variant="tertiary" :aria-label="tr('Leave cook mode')" @click="leave">
@@ -80,6 +81,7 @@
 			</NcButton>
 		</footer>
 	</div>
+	</Teleport>
 </template>
 
 <script setup lang="ts">

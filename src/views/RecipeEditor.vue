@@ -47,9 +47,12 @@
 					<NcTextField v-model="rest" type="number" min="0" :label="tr('Rest (min)')" />
 				</div>
 				<div class="cn-editor__row">
-					<NcSelect v-model="difficulty" :options="difficulties" :input-label="tr('Difficulty')" :placeholder="tr('Choose …')" />
 					<NcTextField v-model="cuisine" :label="tr('Cuisine')" />
 					<NcTextField v-model="calories" type="number" min="0" :label="tr('Calories per serving')" />
+				</div>
+				<div class="cn-editor__difficulty" role="radiogroup" :aria-label="tr('Difficulty')">
+					<span class="cn-muted">{{ tr('Difficulty') }}</span>
+					<button v-for="d in difficulties" :key="d.id" type="button" class="cn-chip" :class="{ active: form.difficulty === d.id }" @click="form.difficulty = form.difficulty === d.id ? null : d.id">{{ d.label }}</button>
 				</div>
 				<h2>{{ tr('Organisation') }}</h2>
 				<NcSelect v-model="categories" :options="taxonomy.categories" multiple taggable push-tags :input-label="tr('Categories')" :placeholder="tr('e.g. Pasta, Dessert')" />
@@ -152,7 +155,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const pendingFile = ref<File | null>(null)
 const localPreview = ref('')
 const taxonomy = reactive<{ categories: string[], tags: string[], tools: string[] }>({ categories: [], tags: [], tools: [] })
-const difficulties = [tr('Easy'), tr('Medium'), tr('Hard')]
+const difficulties = [{ id: '2', label: tr('Easy') }, { id: '3', label: tr('Medium') }, { id: '4', label: tr('Hard') }]
 
 // Text-field proxies for nullable / numeric fields.
 const str = (key: keyof Recipe) => computed({ get: () => (form[key] as string | null) ?? '', set: (v: string) => { (form as Record<string, unknown>)[key] = v } })
@@ -168,7 +171,6 @@ const prep = num('prepTime')
 const cook = num('cookTime')
 const rest = num('restTime')
 const calories = num('calories')
-const difficulty = computed({ get: () => form.difficulty ?? null, set: (v: string | null) => { form.difficulty = v } })
 const imageUrl = computed({
 	get: () => (/^https?:\/\//.test(form.imagePath ?? '') ? form.imagePath! : ''),
 	set: (v: string) => { form.imagePath = v || null },
@@ -181,6 +183,13 @@ const categories = names('categories')
 const tags = names('tags')
 const tools = names('tools')
 const previewUrl = computed(() => localPreview.value || mediaUrl(form.imagePath))
+
+/** Text fields need strings, the API may return null. */
+function normalize() {
+	form.ingredients = (form.ingredients ?? []).map(i => ({ ...i, name: i.name ?? '', quantity: i.quantity ?? '', unit: i.unit ?? '', notes: i.notes ?? '' }))
+	form.steps = (form.steps ?? []).map(s => ({ ...s, text: s.text ?? '' }))
+	for (const key of ['tags', 'categories', 'tools'] as const) form[key] = form[key] ?? []
+}
 
 function move<T>(list: T[], index: number, delta: number) {
 	const [item] = list.splice(index, 1)
@@ -237,6 +246,7 @@ onMounted(async () => {
 	if (props.id) {
 		try {
 			Object.assign(form, await api.recipe(props.id))
+			normalize()
 			if (form.ingredients.length === 0) form.ingredients.push({ name: '' })
 			if (form.steps.length === 0) form.steps.push({ text: '' })
 		} finally {
@@ -247,6 +257,7 @@ onMounted(async () => {
 	const draft = takeImportDraft()
 	if (draft) {
 		Object.assign(form, emptyRecipe(), draft)
+		normalize()
 		importNotice.value = tr('Imported draft – check everything, then save.')
 	}
 })
@@ -281,6 +292,8 @@ onMounted(async () => {
 		gap: 12px;
 		align-items: end;
 	}
+
+	&__difficulty { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 	&__image { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 	&__image-actions { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 200px; }

@@ -1,5 +1,7 @@
-import { n, t } from '@nextcloud/l10n'
+import { getCanonicalLocale, n, t } from '@nextcloud/l10n'
 import type { Ingredient } from '../types'
+
+export const locale = getCanonicalLocale()
 
 export const tr = (text: string, vars?: Record<string, string | number>): string => t('cooknest', text, vars)
 
@@ -36,7 +38,7 @@ export function formatAmount(value: number): string {
 		if (rest > 0.96) return String(whole + 1)
 	}
 	const rounded = value >= 100 ? Math.round(value) : value >= 10 ? Math.round(value * 2) / 2 : Math.round(value * 10) / 10
-	return rounded.toLocaleString(undefined, { maximumFractionDigits: 1 })
+	return rounded.toLocaleString(locale, { maximumFractionDigits: 1 })
 }
 
 /** Returns the displayed quantity for an ingredient scaled by `factor`. */

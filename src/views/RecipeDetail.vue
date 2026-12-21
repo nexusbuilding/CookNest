@@ -11,19 +11,19 @@
 					<div class="cn-detail__chips">
 						<span v-for="c in recipe.categories" :key="c.name" class="cn-chip cn-chip--accent">{{ c.name }}</span>
 						<span v-if="recipe.cuisine" class="cn-chip">{{ recipe.cuisine }}</span>
-						<span v-if="recipe.difficulty" class="cn-chip">{{ recipe.difficulty }}</span>
+						<span v-if="recipe.difficulty" class="cn-chip">{{ difficultyLabel(recipe.difficulty) }}</span>
 					</div>
 					<h1>{{ recipe.title }}</h1>
 					<p v-if="recipe.subtitle" class="cn-detail__subtitle">{{ recipe.subtitle }}</p>
 					<p v-if="recipe.description" class="cn-detail__desc">{{ recipe.description }}</p>
-					<dl class="cn-detail__facts">
-						<div v-if="recipe.prepTime"><dt>{{ tr('Prep') }}</dt><dd>{{ formatMinutes(recipe.prepTime) }}</dd></div>
-						<div v-if="recipe.cookTime"><dt>{{ tr('Cook') }}</dt><dd>{{ formatMinutes(recipe.cookTime) }}</dd></div>
-						<div v-if="recipe.restTime"><dt>{{ tr('Rest') }}</dt><dd>{{ formatMinutes(recipe.restTime) }}</dd></div>
-						<div><dt>{{ tr('Total') }}</dt><dd>{{ formatMinutes(recipe.totalTime) }}</dd></div>
-						<div v-if="recipe.calories"><dt>{{ tr('Calories') }}</dt><dd>{{ recipe.calories }} kcal</dd></div>
-						<div v-if="recipe.cookCount"><dt>{{ tr('Cooked') }}</dt><dd>{{ recipe.cookCount }}×</dd></div>
-					</dl>
+					<div class="cn-detail__facts">
+						<div v-if="recipe.prepTime" class="cn-fact"><span class="cn-fact__label">{{ tr('Prep') }}</span><span class="cn-fact__value">{{ formatMinutes(recipe.prepTime) }}</span></div>
+						<div v-if="recipe.cookTime" class="cn-fact"><span class="cn-fact__label">{{ tr('Cook') }}</span><span class="cn-fact__value">{{ formatMinutes(recipe.cookTime) }}</span></div>
+						<div v-if="recipe.restTime" class="cn-fact"><span class="cn-fact__label">{{ tr('Rest') }}</span><span class="cn-fact__value">{{ formatMinutes(recipe.restTime) }}</span></div>
+						<div class="cn-fact"><span class="cn-fact__label">{{ tr('Total') }}</span><span class="cn-fact__value">{{ formatMinutes(recipe.totalTime) }}</span></div>
+						<div v-if="recipe.calories" class="cn-fact"><span class="cn-fact__label">{{ tr('Calories') }}</span><span class="cn-fact__value">{{ recipe.calories }} kcal</span></div>
+						<div v-if="recipe.cookCount" class="cn-fact"><span class="cn-fact__label">{{ tr('Cooked') }}</span><span class="cn-fact__value">{{ recipe.cookCount }}×</span></div>
+					</div>
 					<div class="cn-detail__actions cn-no-print">
 						<NcButton variant="primary" :to="{ name: 'cook', params: { id } }">
 							<template #icon><ChefHat :size="20" /></template>
@@ -201,6 +201,7 @@ onMounted(async () => {
 	}
 })
 
+const difficultyLabel = (d: string) => ({ 1: tr('Very easy'), 2: tr('Easy'), 3: tr('Medium'), 4: tr('Hard'), 5: tr('Expert') } as Record<string, string>)[d] ?? d
 const toggle = (ing: Ingredient) => checked.has(ing) ? checked.delete(ing) : checked.add(ing)
 
 async function toggleFavorite() {
@@ -269,8 +270,9 @@ async function remove() {
 	border-top: 1px solid var(--color-border);
 	border-bottom: 1px solid var(--color-border);
 
-	dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-maxcontrast); }
-	dd { font-size: 18px; font-weight: 700; margin: 2px 0 0; }
+	.cn-fact { display: flex; flex-direction: column; }
+	.cn-fact__label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-maxcontrast); }
+	.cn-fact__value { font-size: 18px; font-weight: 700; margin-top: 2px; }
 }
 
 .cn-detail__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

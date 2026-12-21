@@ -88,6 +88,7 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import TrashCanOutline from 'vue-material-design-icons/TrashCanOutline.vue'
 import { api } from '../api'
 import type { ShoppingItem, ShoppingList } from '../types'
+import { aisleFor } from '../utils/aisles'
 import { parseIngredientLine } from '../utils/draft'
 import { tr } from '../utils/format'
 
@@ -106,10 +107,11 @@ const groups = computed(() => {
 	const map = new Map<string, ShoppingItem[]>()
 	for (const item of list.value?.items ?? []) {
 		if (hideChecked.value && item.checked) continue
-		const key = item.category || tr('Other')
+		const key = item.category || aisleFor(item.name)
 		map.set(key, [...(map.get(key) ?? []), item])
 	}
-	return [...map.entries()].map(([name, items]) => ({ name, items: items.sort((a, b) => Number(a.checked) - Number(b.checked)) }))
+	const order = (name: string) => name === tr('Other') ? 1 : 0
+	return [...map.entries()].sort((a, b) => order(a[0]) - order(b[0])).map(([name, items]) => ({ name, items: items.sort((a, b) => Number(a.checked) - Number(b.checked)) }))
 })
 
 async function toggle(item: ShoppingItem) {

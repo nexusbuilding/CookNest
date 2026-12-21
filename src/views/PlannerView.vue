@@ -17,8 +17,12 @@
 			</div>
 		</header>
 
-		<div class="cn-week">
-			<section v-for="day in days" :key="day.iso" class="cn-day cn-card" :class="{ today: day.iso === todayIso }">
+		<div class="cn-week cn-card">
+			<div class="cn-week__head" aria-hidden="true">
+				<span />
+				<span v-for="slot in mealSlots" :key="slot">{{ slotLabel(slot) }}</span>
+			</div>
+			<section v-for="day in days" :key="day.iso" class="cn-day" :class="{ today: day.iso === todayIso }">
 				<header class="cn-day__head">
 					<span class="cn-day__weekday">{{ day.weekday }}</span>
 					<span class="cn-day__date">{{ day.label }}</span>
@@ -60,7 +64,7 @@ import Plus from 'vue-material-design-icons/Plus.vue'
 import RecipePicker from '../components/RecipePicker.vue'
 import { api, mediaUrl } from '../api'
 import type { Meal, Recipe } from '../types'
-import { addDays, isoDate, mealSlots, slotLabel, startOfWeek, tr } from '../utils/format'
+import { addDays, isoDate, mealSlots, slotLabel, startOfWeek, locale, tr } from '../utils/format'
 
 const router = useRouter()
 const weekStart = ref(startOfWeek(new Date()))
@@ -73,11 +77,11 @@ const todayIso = isoDate(new Date())
 
 const days = computed(() => Array.from({ length: 7 }, (_, i) => {
 	const d = addDays(weekStart.value, i)
-	return { iso: isoDate(d), weekday: d.toLocaleDateString(undefined, { weekday: 'long' }), label: d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) }
+	return { iso: isoDate(d), weekday: d.toLocaleDateString(locale, { weekday: 'long' }), label: d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }) }
 }))
 const weekTitle = computed(() => {
 	const end = addDays(weekStart.value, 6)
-	const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
+	const fmt = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'long' })
 	return `${fmt(weekStart.value)} – ${fmt(end)}`
 })
 
@@ -140,33 +144,43 @@ onMounted(load)
 .cn-planner__nav { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .cn-week {
-	display: grid;
-	grid-template-columns: repeat(7, minmax(150px, 1fr));
-	gap: 12px;
-	overflow-x: auto;
-	padding-bottom: 8px;
+	padding: 8px;
 
-	@media (max-width: 900px) { grid-template-columns: 1fr; }
+	&__head, .cn-day {
+		display: grid;
+		grid-template-columns: 130px repeat(4, minmax(0, 1fr));
+		gap: 8px;
+	}
+
+	&__head {
+		padding: 6px 0 2px;
+
+		span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--color-text-maxcontrast); padding-left: 8px; }
+	}
+
+	@media (max-width: 900px) {
+		&__head { display: none; }
+		.cn-day { grid-template-columns: 1fr 1fr; }
+		.cn-day__head { grid-column: 1 / -1; flex-direction: row; gap: 8px; align-items: baseline; }
+	}
 }
 
 .cn-day {
-	padding: 12px;
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	min-width: 0;
+	padding: 6px 0;
+	border-top: 1px solid var(--color-border);
 
-	&.today { border-color: var(--cn-accent); box-shadow: 0 0 0 2px var(--cn-accent-soft), var(--cn-shadow); }
+	&.today .cn-day__head { background: var(--cn-accent-soft); }
 
-	&__head { display: flex; flex-direction: column; padding: 2px 4px 6px; }
+	&__head { display: flex; flex-direction: column; justify-content: center; padding: 6px 10px; border-radius: var(--cn-radius-sm); }
 	&__weekday { font-weight: 800; text-transform: capitalize; }
 	&__date { font-size: 13px; color: var(--color-text-maxcontrast); }
-	.today &__weekday { color: var(--cn-accent); }
+	&.today &__weekday { color: var(--cn-accent); }
 }
 
 .cn-slot {
 	position: relative;
-	min-height: 54px;
+	min-height: 52px;
+	padding-right: 30px;
 	padding: 6px;
 	border-radius: var(--cn-radius-sm);
 	background: var(--color-background-hover);
@@ -177,11 +191,11 @@ onMounted(load)
 
 	&.over { background: var(--cn-accent-soft); outline: 2px dashed var(--cn-accent); }
 
-	&__label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-maxcontrast); font-weight: 700; }
+	&__label { display: none; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-maxcontrast); font-weight: 700; @media (max-width: 900px) { display: block; } }
 
 	&__add {
 		position: absolute;
-		top: 4px;
+		bottom: 4px;
 		right: 4px;
 		width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0;
 		border: none; border-radius: 50%;

@@ -109,14 +109,14 @@ import Heart from 'vue-material-design-icons/Heart.vue'
 import RecipeCard from '../components/RecipeCard.vue'
 import { api } from '../api'
 import type { DashboardStats, Meal } from '../types'
-import { formatMinutes, greeting, isoDate, slotLabel, tr } from '../utils/format'
+import { formatMinutes, greeting, isoDate, slotLabel, locale, tr } from '../utils/format'
 
 const router = useRouter()
 const stats = ref<DashboardStats | null>(null)
 const todayMeals = ref<Meal[]>([])
 const loading = ref(true)
 const userName = getCurrentUser()?.displayName?.split(' ')[0] ?? ''
-const todayLabel = computed(() => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))
+const todayLabel = computed(() => new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }))
 
 onMounted(async () => {
 	const today = isoDate(new Date())
