@@ -155,7 +155,7 @@ final class FileController extends Controller {
 
     private function error(\Throwable $e): JSONResponse {
         if ($e instanceof CookNestException) {
-            return new JSONResponse(['error' => $e->getMessage()], $e->getHttpStatus());
+            return new JSONResponse(['error' => \OCP\Server::get(\OCA\CookNest\Service\ErrorMessages::class)->message($e)], $e->getHttpStatus());
         }
         if ($e instanceof \InvalidArgumentException) {
             return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);

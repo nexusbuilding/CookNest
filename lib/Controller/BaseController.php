@@ -7,6 +7,7 @@ namespace OCA\CookNest\Controller;
 use OCA\CookNest\AppInfo\Application;
 use OCA\CookNest\Exception\CookNestException;
 use OCA\CookNest\Exception\ValidationException;
+use OCA\CookNest\Service\ErrorMessages;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\OCSController;
@@ -29,15 +30,23 @@ abstract class BaseController extends OCSController {
             $value = $callback();
             return new DataResponse($value ?? ['ok' => true], $successStatus);
         } catch (ValidationException $e) {
-            return new DataResponse(['error' => $e->getMessage(), 'errors' => $e->getErrors()], $e->getHttpStatus());
+            return new DataResponse(['error' => $this->errors()->message($e), 'errors' => $e->getErrors()], $e->getHttpStatus());
         } catch (CookNestException $e) {
-            return new DataResponse(['error' => $e->getMessage()], $e->getHttpStatus());
+            if ($e->getPrevious() !== null) {
+                $this->logger->warning('CookNest: ' . $e->plainMessage(), ['app' => Application::APP_ID, 'exception' => $e->getPrevious()]);
+            }
+            return new DataResponse(['error' => $this->errors()->message($e)], $e->getHttpStatus());
         } catch (\InvalidArgumentException $e) {
             return new DataResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
         } catch (\Throwable $e) {
             $this->logger->error('CookNest request failed', ['app' => Application::APP_ID, 'exception' => $e]);
-            return new DataResponse(['error' => 'An unexpected error occurred'], Http::STATUS_INTERNAL_SERVER_ERROR);
+            $known = $this->errors()->explain($e);
+            return new DataResponse(['error' => $this->errors()->message($known ?? $e)], $known !== null ? $known->getHttpStatus() : Http::STATUS_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    protected function errors(): ErrorMessages {
+        return \OCP\Server::get(ErrorMessages::class);
     }
 
     /** @return array<string, mixed> */

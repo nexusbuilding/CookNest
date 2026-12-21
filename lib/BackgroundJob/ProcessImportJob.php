@@ -35,7 +35,7 @@ final class ProcessImportJob extends QueuedJob {
         } catch (\Throwable $e) {
             $userId = $this->jobUser($jobId);
             if ($userId !== null) {
-                $this->notifications->failed($userId, $jobId, $e->getMessage());
+                $this->notifications->failed($userId, $jobId, \OCP\Server::get(\OCA\CookNest\Service\ErrorMessages::class)->message($e));
             }
         }
     }

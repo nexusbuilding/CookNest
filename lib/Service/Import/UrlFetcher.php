@@ -47,7 +47,7 @@ final class UrlFetcher {
         }
         $status = $response->getStatusCode();
         if ($status < 200 || $status >= 300) {
-            throw new ImportException('The source returned HTTP ' . $status);
+            throw (new ImportException('The source returned HTTP %s'))->withParams([$status]);
         }
         $declaredLength = (int)$response->getHeader('Content-Length');
         if ($declaredLength > $maxBytes) {

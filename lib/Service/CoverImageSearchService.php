@@ -202,7 +202,7 @@ final class CoverImageSearchService {
             }
         }
         if ($candidates === []) {
-            throw new ValidationException('No suitable image was found with ' . $provider);
+            throw (new ValidationException('No suitable image was found with %s'))->withParams([$provider]);
         }
         return $candidates;
     }
@@ -212,13 +212,13 @@ final class CoverImageSearchService {
         $value = $payload;
         foreach ($path as $key) {
             if (!is_array($value) || !array_key_exists($key, $value)) {
-                throw new ValidationException('No suitable image was found with ' . $provider);
+                throw (new ValidationException('No suitable image was found with %s'))->withParams([$provider]);
             }
             $value = $value[$key];
         }
         $url = trim((string)$value);
         if ($url === '') {
-            throw new ValidationException('No suitable image was found with ' . $provider);
+            throw (new ValidationException('No suitable image was found with %s'))->withParams([$provider]);
         }
         return $url;
     }

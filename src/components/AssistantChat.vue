@@ -92,7 +92,23 @@
 					<span class="cn-chat__avatar"><CreationOutline :size="18" /></span>
 					<div class="cn-msg__bubble cn-typing" :aria-label="tr('Thinking …')"><span /><span /><span /><small v-if="busyLabel">{{ busyLabel }}</small></div>
 				</div>
-				<p v-if="error" class="cn-chat__error">{{ error }}</p>
+				<div v-if="error" class="cn-chat__error" role="alert">
+					<AlertCircleOutline :size="22" />
+					<div>
+						<strong>{{ tr('That did not work') }}</strong>
+						<p>{{ error }}</p>
+						<div class="cn-chat__error-actions">
+							<NcButton v-if="lastQuestion" variant="secondary" size="small" @click="retry">
+								<template #icon><Refresh :size="18" /></template>
+								{{ tr('Try again') }}
+							</NcButton>
+							<NcButton variant="tertiary" size="small" :to="{ name: 'settings' }">
+								<template #icon><CogOutline :size="18" /></template>
+								{{ tr('Open settings') }}
+							</NcButton>
+						</div>
+					</div>
+				</div>
 			</div>
 
 			<div v-if="messages.length === 0" class="cn-chat__suggestions">
@@ -127,6 +143,9 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { useRouter } from 'vue-router'
 import { showError, showSuccess } from '@nextcloud/dialogs'
+import AlertCircleOutline from 'vue-material-design-icons/AlertCircleOutline.vue'
+import CogOutline from 'vue-material-design-icons/CogOutline.vue'
+import Refresh from 'vue-material-design-icons/Refresh.vue'
 import AccountGroupOutline from 'vue-material-design-icons/AccountGroupOutline.vue'
 import Broom from 'vue-material-design-icons/Broom.vue'
 import ChefHat from 'vue-material-design-icons/ChefHat.vue'
@@ -161,6 +180,7 @@ const messages = ref<ChatMessage[]>([])
 const draft = ref('')
 const busy = ref(false)
 const error = ref('')
+const lastQuestion = ref('')
 const aiEnabled = ref<boolean | null>(null)
 const scroller = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLTextAreaElement | null>(null)
@@ -238,6 +258,7 @@ async function send(text?: string) {
 	const question = (text ?? draft.value).trim()
 	if (!question || busy.value) return
 	const history = messages.value.slice(-8).map(m => ({ role: m.role, text: m.text }))
+	lastQuestion.value = question
 	messages.value.push({ role: 'user', text: question })
 	draft.value = ''
 	error.value = ''
@@ -268,6 +289,13 @@ async function send(text?: string) {
 		busyLabel.value = ''
 		scrollDown()
 	}
+}
+
+function retry() {
+	const question = lastQuestion.value
+	const last = messages.value[messages.value.length - 1]
+	if (last?.role === 'user' && last.text === question) messages.value.pop()
+	send(question)
 }
 
 function reset() {
@@ -385,7 +413,23 @@ onMounted(async () => {
 		p { margin: 0; }
 	}
 
-	&__error { color: var(--color-error); padding: 0 8px; }
+	&__error {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+		margin: 0 4px;
+		padding: 14px 16px;
+		border-radius: var(--cn-radius);
+		border: 1px solid var(--color-error);
+		background: color-mix(in srgb, var(--color-error) 10%, var(--color-main-background));
+		color: var(--color-main-text);
+
+		> .material-design-icon { color: var(--color-error); flex: none; margin-top: 1px; }
+		strong { display: block; margin-bottom: 4px; }
+		p { margin: 0; line-height: 1.5; word-break: break-word; user-select: text; }
+	}
+
+	&__error-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
 	&__modes {
 		display: flex;

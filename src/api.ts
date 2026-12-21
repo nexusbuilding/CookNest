@@ -1,5 +1,6 @@
 import axios from '@nextcloud/axios'
 import { generateOcsUrl, generateUrl } from '@nextcloud/router'
+import { tr } from './utils/format'
 import type { AssistantAnswer, AssistantTurn, DashboardStats, ImportPreview, Meal, Recipe, ShoppingItem, ShoppingList, Taxonomy } from './types'
 
 /** All JSON endpoints live under the versioned OCS API that mobile clients use as well. */
@@ -11,6 +12,14 @@ export class ApiError extends Error {
 	constructor(message: string, public status: number, public errors: Record<string, string> = {}) {
 		super(message)
 	}
+}
+
+function fallbackMessage(status: number): string {
+	if (status === 0) return tr('No connection to your Nextcloud. Check your network connection and try again.')
+	if (status === 502 || status === 503 || status === 504) return tr('The server took too long to answer (HTTP {status}). Slow local AI models may need a longer PHP and web server timeout.', { status })
+	if (status === 401) return tr('You are no longer logged in. Please reload the page.')
+	if (status === 413) return tr('The upload is too large for the server.')
+	return tr('The request failed (HTTP {status}). Details are in the Nextcloud log.', { status })
 }
 
 async function call<T>(method: 'get' | 'post' | 'put' | 'delete', path: string, data?: unknown, params?: Record<string, unknown>): Promise<T> {
@@ -26,7 +35,7 @@ async function call<T>(method: 'get' | 'post' | 'put' | 'delete', path: string, 
 	} catch (error: unknown) {
 		const res = (error as { response?: { status: number, data?: OcsEnvelope<{ error?: string, errors?: Record<string, string> }> } }).response
 		const payload = res?.data?.ocs?.data
-		throw new ApiError(payload?.error ?? (error as Error).message, res?.status ?? 0, payload?.errors ?? {})
+		throw new ApiError(payload?.error ?? fallbackMessage(res?.status ?? 0), res?.status ?? 0, payload?.errors ?? {})
 	}
 }
 

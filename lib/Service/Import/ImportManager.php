@@ -77,7 +77,7 @@ final class ImportManager {
                 $recipe = $this->extractWithAi($userId, $recipe, $result->sourceText, (string)($payload['language'] ?? $recipe['language'] ?? 'en'), $provider, $taxonomy, 0);
                 $strategy .= '+ai';
             } catch (\Throwable $e) {
-                $warnings[] = 'AI extraction failed: ' . $e->getMessage();
+                $warnings[] = $this->errorText($e);
             }
         }
 
@@ -107,7 +107,7 @@ final class ImportManager {
                 $ai = $this->normalizer->normalize($ai, isset($recipe['sourceUrl']) ? (string)$recipe['sourceUrl'] : null);
                 foreach (['ingredients', 'steps'] as $field) {
                     if (($recipe[$field] ?? []) !== [] && ($ai[$field] ?? []) === []) {
-                        throw new ImportException('AI extraction did not return structured ' . $field);
+                        throw (new ImportException('AI extraction did not return structured %s'))->withParams([$field]);
                     }
                 }
                 break;
@@ -206,7 +206,7 @@ final class ImportManager {
             $this->jobs->markComplete($jobId, $result);
             return $result;
         } catch (\Throwable $e) {
-            $this->jobs->markFailed($jobId, $e->getMessage());
+            $this->jobs->markFailed($jobId, $this->errorText($e));
             throw $e;
         }
     }
@@ -249,7 +249,7 @@ final class ImportManager {
                 $previews[$index]['strategy'] = (string)($preview['strategy'] ?? 'import') . '+ai';
             } catch (\Throwable $e) {
                 $warnings = (array)($preview['warnings'] ?? []);
-                $warnings[] = 'AI refinement: ' . $e->getMessage();
+                $warnings[] = $this->errorText($e);
                 $previews[$index]['warnings'] = array_values(array_unique($warnings));
             }
             unset($previews[$index]['refinementSource']);
@@ -267,7 +267,7 @@ final class ImportManager {
                 return $importer;
             }
         }
-        throw new ImportException('Unsupported import type: ' . $kind);
+        throw (new ImportException('Unsupported import type: %s'))->withParams([$kind]);
     }
 
     /** @param array<string, mixed> $primary @param array<string, mixed> $fallback @return array<string, mixed> */
@@ -308,5 +308,9 @@ final class ImportManager {
         $title = trim($title);
         return $title !== '' && mb_strtolower($title) !== 'imported recipe' && mb_strlen($title) <= 120
             && preg_match('/\b(?:zutaten|ingredients|zubereitung|anleitung|instructions|directions)\b[^:\n]{0,80}:/iu', $title) !== 1;
+    }
+
+    private function errorText(\Throwable $e): string {
+        return \OCP\Server::get(\OCA\CookNest\Service\ErrorMessages::class)->message($e, 'The AI service');
     }
 }

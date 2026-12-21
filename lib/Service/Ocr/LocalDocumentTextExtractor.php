@@ -54,7 +54,7 @@ final class LocalDocumentTextExtractor implements DocumentTextExtractorInterface
         fclose($pipes[2]);
         $exitCode = proc_close($process);
         if ($exitCode !== 0 || !is_string($stdout) || trim($stdout) === '') {
-            throw new ImportException('Document extraction failed: ' . trim((string)$stderr));
+            throw (new ImportException('Document extraction failed: %s'))->withParams([trim((string)$stderr)]);
         }
         return $stdout;
     }

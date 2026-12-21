@@ -35,6 +35,10 @@ final class OpenAiCompatibleProvider implements AiProviderInterface {
                 default => throw new ImportException('An AI endpoint is required'),
             };
         }
+        if ($provider === 'ollama' && preg_match('~/(?:v1|api/generate|api/chat)$~i', $endpoint) !== 1 && preg_match('~^https?://ollama\.com$~i', $endpoint) !== 1) {
+            // "http://host:11434" is what people copy from Ollama; its OpenAI-compatible API lives under /v1.
+            $endpoint .= '/v1';
+        }
         $nativeOllama = $provider === 'ollama' && preg_match('~/api/generate$~i', $endpoint) === 1;
         if ($provider === 'ollama' && preg_match('~^https?://ollama\.com$~i', $endpoint) === 1) {
             $endpoint .= '/api/generate';
@@ -86,13 +90,24 @@ final class OpenAiCompatibleProvider implements AiProviderInterface {
             'body' => json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
             'timeout' => (int)($config['timeout'] ?? 90),
         ]);
-        $body = $this->responses->json($response, 'The AI endpoint');
+        $body = $this->responses->json($response, $this->serviceName($provider));
         $content = $nativeOllama
             ? ($body['response'] ?? null)
             : ($body['choices'][0]['message']['content'] ?? null);
         if (!is_string($content)) {
-            throw new ImportException('The AI endpoint returned an unexpected response');
+            throw (new ImportException('%s returned an unexpected response'))->withParams([$this->serviceName($provider)]);
         }
         return $this->json->parse($content);
+    }
+
+    private function serviceName(string $provider): string {
+        return match ($provider) {
+            'openai' => 'OpenAI',
+            'openrouter' => 'OpenRouter',
+            'ollama' => 'Ollama',
+            'localai' => 'LocalAI',
+            'mistral' => 'Mistral',
+            default => 'The AI service',
+        };
     }
 }

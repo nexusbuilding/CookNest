@@ -30,6 +30,7 @@ final class WebRecipeSearchService {
         private JsonLdRecipeExtractor $jsonLd,
         private RecipeNormalizer $normalizer,
         private LoggerInterface $logger,
+        private ErrorMessages $errors,
     ) {
     }
 
@@ -162,18 +163,22 @@ final class WebRecipeSearchService {
 
     /** @param array<string, scalar> $query @param array<string, string> $headers @return array<string, mixed> */
     private function getJson(string $endpoint, array $query, array $headers): array {
-        $response = $this->clients->newClient()->get($endpoint, [
-            'query' => $query,
-            'headers' => array_merge(['Accept' => 'application/json', 'User-Agent' => 'CookNest/1.0 recipe search'], $headers),
-            'timeout' => 15,
-            'http_errors' => false,
-        ]);
+        try {
+            $response = $this->clients->newClient()->get($endpoint, [
+                'query' => $query,
+                'headers' => array_merge(['Accept' => 'application/json', 'User-Agent' => 'CookNest/1.0 recipe search'], $headers),
+                'timeout' => 15,
+                'http_errors' => false,
+            ]);
+        } catch (\Throwable $e) {
+            throw $this->errors->explain($e, $this->settings->webSearchLabel($endpoint)) ?? $e;
+        }
         if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-            throw new ValidationException('The web search provider returned HTTP ' . $response->getStatusCode());
+            throw $this->errors->httpError($this->settings->webSearchLabel($endpoint), $response->getStatusCode(), $this->errors->detail((string)$response->getBody()));
         }
         $payload = json_decode((string)$response->getBody(), true);
         if (!is_array($payload)) {
-            throw new ValidationException('The web search provider returned an invalid response');
+            throw (new ValidationException('%s did not answer with JSON. For SearXNG, enable the json format in settings.yml.'))->withParams([$this->settings->webSearchLabel($endpoint)]);
         }
         return $payload;
     }

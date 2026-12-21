@@ -156,6 +156,10 @@ final class SettingsService {
         ];
     }
 
+    public function webSearchLabel(string $endpoint): string {
+        return str_contains($endpoint, 'search.brave.com') ? 'Brave Search' : 'SearXNG';
+    }
+
     /** @return array<string, mixed> */
     public function ocr(string $userId): array {
         $settings = $this->get($userId, true);

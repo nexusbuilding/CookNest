@@ -42,7 +42,7 @@ final class ExternalDocumentTextExtractor implements DocumentTextExtractorInterf
             fclose($handle);
         }
         if ($response->getStatusCode() < 200 || $response->getStatusCode() >= 300) {
-            throw new ImportException('The external OCR endpoint returned HTTP ' . $response->getStatusCode());
+            throw (new ImportException('The external OCR endpoint returned HTTP %s'))->withParams([$response->getStatusCode()]);
         }
         $body = $response->getBody();
         if (is_resource($body)) {

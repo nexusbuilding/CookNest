@@ -29,6 +29,10 @@
 					<NcTextField v-model="settings.aiModel as string" :label="tr('Model')" />
 					<NcPasswordField v-model="aiKey" :label="settings.hasAiApiKey ? tr('API key (saved – leave empty to keep)') : tr('API key')" />
 				</template>
+				<template v-if="settings.aiProvider !== 'disabled'">
+					<NcTextField v-model="aiTimeout" type="number" min="10" max="900" :label="tr('Maximum waiting time for an answer (seconds)')" />
+					<p v-if="settings.aiProvider === 'ollama'" class="cn-muted">{{ tr('Ollama: use the address of the Ollama server, e.g. http://192.168.1.20:11434. If the server is in your local network, an administrator must allow local addresses once: occ config:system:set allow_local_remote_servers --value=true --type=boolean') }}</p>
+				</template>
 			</section>
 
 			<section class="cn-card cn-settings__panel">
@@ -113,6 +117,10 @@ const bind = (key: string, options: Option[]) => computed({
 const measurement = bind('measurementSystem', measurementOptions)
 const aiProvider = bind('aiProvider', aiOptions)
 const ocrProvider = bind('ocrProvider', ocrOptions)
+const aiTimeout = computed({
+	get: () => String(settings.value?.aiTimeout ?? 90),
+	set: (v: string) => { if (settings.value) settings.value.aiTimeout = Math.max(10, Math.min(900, Number(v) || 90)) },
+})
 const webProvider = bind('webSearchProvider', webOptions)
 
 async function save() {

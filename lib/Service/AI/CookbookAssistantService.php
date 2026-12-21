@@ -19,6 +19,7 @@ final class CookbookAssistantService {
         private WebRecipeSearchService $web,
         private RecipeNormalizer $normalizer,
         private LoggerInterface $logger,
+        private \OCA\CookNest\Service\ErrorMessages $errors,
     ) {
     }
 
@@ -63,13 +64,13 @@ final class CookbookAssistantService {
         $webError = null;
         if ($searchWeb) {
             if (!$this->web->isConfigured($userId)) {
-                $webError = 'Web search is not configured';
+                $webError = $this->errors->message(new ValidationException('Web search is not set up yet. Choose SearXNG or Brave Search in the CookNest settings.'));
             } else {
                 try {
                     $web = $this->web->search($userId, $this->searchQuery($question, $language), $language);
                 } catch (\Throwable $e) {
                     $this->logger->warning('CookNest web recipe search failed: ' . $e->getMessage(), ['app' => 'cooknest']);
-                    $webError = 'The web search failed';
+                    $webError = $this->errors->message($e, 'The web search');
                     $web = [];
                 }
             }

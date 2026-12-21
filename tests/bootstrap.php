@@ -36,3 +36,14 @@ spl_autoload_register(static function (string $class): void {
         require_once $path;
     }
 });
+
+// Nextcloud's public API stubs (nextcloud/ocp) ship without an autoloader.
+spl_autoload_register(static function (string $class): void {
+    if (!str_starts_with($class, 'OCP\\')) {
+        return;
+    }
+    $path = dirname(__DIR__) . '/vendor/nextcloud/ocp/' . str_replace('\\', '/', $class) . '.php';
+    if (is_file($path)) {
+        require_once $path;
+    }
+});

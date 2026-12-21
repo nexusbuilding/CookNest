@@ -20,10 +20,10 @@ final class AiJsonParser {
         try {
             $decoded = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw new ImportException('The AI provider did not return valid JSON', $e);
+            throw new ImportException('The AI answered, but not with valid JSON. Please try again; small models sometimes fail at this and a larger model helps.', $e);
         }
         if (!is_array($decoded)) {
-            throw new ImportException('The AI provider returned an invalid recipe');
+            throw new ImportException('The AI answered with data CookNest cannot use. Please try again or choose another model.');
         }
         return $decoded;
     }

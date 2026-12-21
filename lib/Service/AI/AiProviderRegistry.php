@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace OCA\CookNest\Service\AI;
 
 use OCA\CookNest\Exception\ImportException;
+use OCA\CookNest\Exception\CookNestException;
+use OCA\CookNest\Service\ErrorMessages;
 use OCA\CookNest\Service\SettingsService;
 
 final class AiProviderRegistry {
@@ -17,6 +19,7 @@ final class AiProviderRegistry {
         AnthropicProvider $anthropic,
         GeminiProvider $gemini,
         private SettingsService $settings,
+        private ErrorMessages $errors,
     ) {
         $this->providers = [$nextcloud, $openAi, $anthropic, $gemini];
     }
@@ -34,10 +37,10 @@ final class AiProviderRegistry {
         $config['taxonomy'] = $taxonomy;
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
-                return $provider->extractRecipe($text, $language, $config);
+                return $this->run($provider, $config, $text, $language);
             }
         }
-        throw new ImportException('Unsupported AI provider: ' . $providerId);
+        throw (new ImportException('Unsupported AI provider: %s'))->withParams([$providerId]);
     }
 
     /** @param list<array<string, mixed>> $recipes @param array<string, mixed> $preferences @return array<string, mixed> */
@@ -51,10 +54,10 @@ final class AiProviderRegistry {
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
                 $config['planner'] = ['recipes' => $recipes, 'from' => $from, 'to' => $to, 'preferences' => $preferences];
-                return $provider->extractRecipe('', 'de', $config);
+                return $this->run($provider, $config, '', 'de');
             }
         }
-        throw new ImportException('Unsupported AI provider: ' . $providerId);
+        throw (new ImportException('Unsupported AI provider: %s'))->withParams([$providerId]);
     }
 
     /** @param array<string, mixed> $recipe @return array<string, mixed> */
@@ -70,10 +73,10 @@ final class AiProviderRegistry {
         $config['taxonomy'] = $taxonomy;
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
-                return $provider->extractRecipe('', $language, $config);
+                return $this->run($provider, $config, '', $language);
             }
         }
-        throw new ImportException('Unsupported AI provider: ' . $providerId);
+        throw (new ImportException('Unsupported AI provider: %s'))->withParams([$providerId]);
     }
 
     /** @param array<string, mixed> $recipe @return array<string, mixed> */
@@ -90,10 +93,10 @@ final class AiProviderRegistry {
         $config['taxonomy'] = $taxonomy;
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
-                return $provider->extractRecipe('', $language, $config);
+                return $this->run($provider, $config, '', $language);
             }
         }
-        throw new ImportException('Unsupported AI provider: ' . $providerId);
+        throw (new ImportException('Unsupported AI provider: %s'))->withParams([$providerId]);
     }
 
     /**
@@ -113,9 +116,45 @@ final class AiProviderRegistry {
         $config['assistant'] = ['question' => $question, 'recipes' => $recipes, 'history' => $history, 'focus' => $focus, 'web' => $extra['web'] ?? null, 'create' => (bool)($extra['create'] ?? false)];
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
-                return $provider->extractRecipe('', $language, $config);
+                return $this->run($provider, $config, '', $language);
             }
         }
-        throw new ImportException('Unsupported AI provider: ' . $providerId);
+        throw (new ImportException('Unsupported AI provider: %s'))->withParams([$providerId]);
+    }
+
+    /**
+     * Calls the provider and turns network or HTTP failures into explanations
+     * that name the configured service and address.
+     *
+     * @param array<string, mixed> $config
+     * @return array<string, mixed>
+     */
+    private function run(AiProviderInterface $provider, array $config, string $text, string $language): array {
+        if (function_exists('set_time_limit')) {
+            // Local models can be slow; PHP must not abort before the configured AI timeout.
+            @set_time_limit(max(120, (int)($config['timeout'] ?? 90) + 60));
+        }
+        try {
+            return $provider->extractRecipe($text, $language, $config);
+        } catch (CookNestException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $explained = $this->errors->explain($e, $this->serviceName((string)($config['provider'] ?? '')));
+            throw $explained ?? $e;
+        }
+    }
+
+    private function serviceName(string $provider): string {
+        return match ($provider) {
+            'nextcloud' => 'Nextcloud Assistant',
+            'openai' => 'OpenAI',
+            'openrouter' => 'OpenRouter',
+            'ollama' => 'Ollama',
+            'localai' => 'LocalAI',
+            'mistral' => 'Mistral',
+            'anthropic' => 'Anthropic',
+            'gemini' => 'Google Gemini',
+            default => 'The AI service',
+        };
     }
 }

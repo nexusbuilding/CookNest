@@ -39,7 +39,7 @@ final class PublicController extends Controller {
             $password = (string)$this->publicRequest->getParam('password', '');
             return new JSONResponse($this->shares->publicRecipe($token, $password));
         } catch (CookNestException $e) {
-            return new JSONResponse(['error' => $e->getMessage()], $e->getHttpStatus());
+            return new JSONResponse(['error' => \OCP\Server::get(\OCA\CookNest\Service\ErrorMessages::class)->message($e)], $e->getHttpStatus());
         } catch (\Throwable) {
             return new JSONResponse(['error' => 'The public recipe could not be loaded'], Http::STATUS_INTERNAL_SERVER_ERROR);
         }
