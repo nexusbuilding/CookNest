@@ -10,7 +10,7 @@ all: build
 build:
 	npm ci
 	npm run build
-	composer install --no-dev --optimize-autoloader
+	composer install --no-dev --prefer-dist --optimize-autoloader
 
 test:
 	composer install
@@ -24,6 +24,7 @@ release: build
 	mkdir -p $(release_dir)
 	cp -r appinfo css img js l10n lib templates vendor LICENSE README.md $(release_dir)/
 	find $(release_dir)/js -name '*.map' -delete
+	find $(release_dir)/vendor -mindepth 3 -maxdepth 3 \( -name .git -o -name samples -o -name tests -o -name doc -o -name docs \) -exec rm -rf {} +
 	tar -czf $(build_dir)/$(app_name)-$(version).tar.gz -C $(build_dir) $(app_name)
 	@echo "Release: $(build_dir)/$(app_name)-$(version).tar.gz"
 
