@@ -51,7 +51,7 @@
 							</div>
 						</div>
 					</div>
-					<p v-if="settings.aiProvider === 'ollama'" class="cn-muted">{{ tr('Ollama: use the address of the Ollama server, e.g. http://192.168.1.20:11434. If the server is in your local network, an administrator must allow local addresses once: occ config:system:set allow_local_remote_servers --value=true --type=boolean') }}</p>
+					<p v-if="settings.aiProvider === 'ollama'" class="cn-muted">{{ tr('Ollama: use the address of the Ollama server, e.g. http://192.168.1.20:11434. If the server is in your local network, an administrator must allow local addresses once: occ config:system:set allow_local_remote_servers --value=true --type=boolean (Docker: docker exec -u www-data <container> php occ …)') }}</p>
 				</template>
 			</section>
 

@@ -45,7 +45,7 @@ final class ErrorMessages {
 
         if ($e instanceof \OCP\Http\Client\LocalServerException || str_contains($e->getMessage(), 'violates local access rules')) {
             $host = $target ?? (preg_match('/\(([^)]+)\)|Host "([^"]+)"/', $e->getMessage(), $m) === 1 ? ($m[1] ?: $m[2]) : '?');
-            return (new ImportException('Nextcloud blocks connections to addresses in your local network (%1$s). An administrator can allow them with: occ config:system:set allow_local_remote_servers --value=true --type=boolean', $e))->withParams([$host]);
+            return (new ImportException('Nextcloud blocks connections to addresses in your local network (%1$s). An administrator can allow them with: occ config:system:set allow_local_remote_servers --value=true --type=boolean (Docker: docker exec -u www-data <container> php occ …)', $e))->withParams([$host]);
         }
         if (str_contains($e->getMessage(), 'No DNS record found') || str_contains($e->getMessage(), 'Could not resolve host')) {
             return (new ImportException('%1$s: the address %2$s could not be found. Check the spelling of the address.', $e))->withParams([$service, $target ?? '?']);
