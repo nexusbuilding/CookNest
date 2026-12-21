@@ -2,7 +2,7 @@
 
 **Dein gemütliches Kochbuch für Nextcloud.** Rezepte sammeln, Schritt für Schritt kochen, die Woche planen und automatisch einkaufen – alles auf deinem eigenen Server.
 
-> CookNest basiert auf [SmartCook](https://github.com/gabryk91/smartcook) (MIT) und wurde mit neuem Frontend, deutscher Oberfläche und einer API für Mobile-Apps neu aufgebaut.
+> CookNest wurde mit neuem Frontend, deutscher Oberfläche und einer API für Mobile-Apps neu aufgebaut.
 
 ## Funktionen
 
