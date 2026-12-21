@@ -65,7 +65,7 @@ final class OpenAiCompatibleProvider implements AiProviderInterface {
         $payload = $nativeOllama
             ? [
                 'model' => $model,
-                'prompt' => "You are a precise culinary data extraction engine.\n\n" . $prompt,
+                'prompt' => (isset($config['assistant']) ? '' : "You are a precise culinary data extraction engine.\n\n") . $prompt,
                 'stream' => false,
                 'think' => (bool)($config['useThinking'] ?? false),
                 'format' => 'json',
@@ -78,7 +78,7 @@ final class OpenAiCompatibleProvider implements AiProviderInterface {
                 'model' => $model,
                 'temperature' => $temperature,
                 'messages' => [
-                    ['role' => 'system', 'content' => isset($config['assistant']) ? 'You are a warm, knowledgeable kitchen assistant. Always reply with the requested JSON.' : 'You are a precise culinary data extraction engine.'],
+                    ['role' => 'system', 'content' => isset($config['assistant']) ? 'You are a warm, knowledgeable kitchen assistant. You always give complete, concrete answers in one reply and return exactly the requested JSON object.' : 'You are a precise culinary data extraction engine.'],
                     ['role' => 'user', 'content' => $prompt],
                 ],
             ];

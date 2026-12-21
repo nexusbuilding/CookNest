@@ -15,7 +15,7 @@
 				<div v-for="(m, i) in messages" :key="i" class="cn-msg" :class="`cn-msg--${m.role}`">
 					<span v-if="m.role === 'assistant'" class="cn-chat__avatar"><CreationOutline :size="18" /></span>
 					<div class="cn-msg__bubble">
-						<p v-for="(para, pi) in paragraphs(m.text)" :key="pi" :class="{ bullet: para.startsWith('- ') }">{{ para.startsWith('- ') ? para.slice(2) : para }}</p>
+						<p v-for="(para, pi) in paragraphs(m.text)" :key="pi" :class="{ bullet: para.bullet }"><template v-for="(seg, si) in para.parts" :key="si"><strong v-if="seg.bold">{{ seg.text }}</strong><template v-else>{{ seg.text }}</template></template></p>
 						<div v-if="m.recommendations?.length" class="cn-msg__recs">
 							<RouterLink v-for="rec in m.recommendations" :key="rec.recipe.id" class="cn-rec" :to="{ name: 'recipe', params: { id: rec.recipe.id } }">
 								<img v-if="mediaUrl(rec.recipe.imagePath)" :src="mediaUrl(rec.recipe.imagePath)!" alt="">
@@ -200,7 +200,13 @@ const suggestions = computed(() => props.recipeId
 	? [tr('What can I use instead of …?'), tr('How do I make this for 6 people?'), tr('What goes well with it?'), tr('Can I prepare this in advance?')]
 	: [tr('I still have rice, peppers and eggs. What can I cook?'), tr('What can I cook with zucchini and feta?'), tr('Something quick and vegetarian for tonight'), tr('Which of my recipes are good for guests?'), tr('Ideas for a cozy Sunday dinner')])
 
-const paragraphs = (text: string) => text.split(/\n+/).map(p => p.trim()).filter(Boolean)
+/** Splits an answer into paragraphs and bullet lines; **text** becomes bold. Rendered as text nodes, never as HTML. */
+const paragraphs = (text: string) => text.split(/\n+/).map(p => p.trim()).filter(Boolean).map((line) => {
+	const match = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/)
+	const body = match && !line.startsWith('**') ? match[1] : line
+	const parts = body.split(/\*\*(.+?)\*\*/g).map((t, i) => ({ text: t, bold: i % 2 === 1 })).filter(seg => seg.text !== '')
+	return { bullet: !!match && !line.startsWith('**'), parts }
+})
 
 function webNoteFor(res: { webError?: string | null, webSearched?: boolean, webRecommendations?: unknown[] }): string {
 	if (res.webError) return res.webError

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace OCA\CookNest\Service\AI;
 
 final class AiPromptFactory {
-    /** @param list<array<string, mixed>> $recipes */
     /** @param array<string, mixed> $assistant */
     public function assistantFromConfig(array $assistant, string $language): string {
         return $this->assistant(
@@ -16,6 +15,7 @@ final class AiPromptFactory {
             is_array($assistant['focus'] ?? null) ? $assistant['focus'] : null,
             is_array($assistant['web'] ?? null) ? $assistant['web'] : null,
             (bool)($assistant['create'] ?? false),
+            (bool)($assistant['retry'] ?? false),
         );
     }
 
@@ -25,39 +25,78 @@ final class AiPromptFactory {
      * @param array<string, mixed>|null $focus full recipe the user is currently cooking or viewing
      * @param list<array<string, mixed>>|null $web recipes found on the web for this question, null when web search was not used
      * @param bool $create the user explicitly asked for a newly created dish
+     * @param bool $retry the previous attempt gave a thin answer; ask for a complete one
      */
-    public function assistant(string $question, array $recipes, string $language, array $history = [], ?array $focus = null, ?array $web = null, bool $create = false): string {
+    public function assistant(string $question, array $recipes, string $language, array $history = [], ?array $focus = null, ?array $web = null, bool $create = false, bool $retry = false): string {
         $flags = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
-        $catalog = $recipes === [] ? '(the cookbook is still empty)' : json_encode($recipes, $flags);
-        $schema = '{"answer":"string","recommendations":[{"recipeId":1,"reason":"string"}],"webRecommendations":[{"index":1,"reason":"string"}],"generatedRecipe":null}';
+        $languageName = $this->languageName($language);
         $recipeSchema = '{"title":"string","description":"string","servings":2,"prepTime":10,"cookTime":20,"difficulty":2,"ingredients":["200 g Nudeln","1 EL Olivenöl","n. B. Salz"],"steps":[{"text":"string","timerMinutes":null}],"tags":["string"],"missing":["string"]}';
+        $schema = '{"answer":"string","recommendations":[{"recipeId":12,"reason":"string"}],"webRecommendations":[{"index":1,"reason":"string"}],"generatedRecipe":null}';
+
+        $rules = [];
+        $rules[] = "ANSWER QUALITY. The answer is the only thing the user reads, and there is no second step: everything you want to say must be in this one reply. Never answer with an announcement or filler such as \"Let's see what we can do\", \"Good question\" or \"I'll look for something\", and never promise to do something later. Start directly with the content. For a request for ideas or inspiration, give 3 to 5 concrete dishes, each as a '- ' bullet line with the dish name and one sentence on why it fits (taste, effort, season, occasion). For a how-to or troubleshooting question, give clear, practical steps or tips with quantities, temperatures and times where they matter. End with at most one short follow-up offer (for example to create a full recipe or adjust it for more people), not with a question list.";
+        $rules[] = "THE USER'S COOKBOOK. RECIPE CATALOG lists the user's own recipes. Prefer them: when catalog recipes fit, put them into recommendations (recipeId from the catalog, reason = one sentence why it fits) and mention them by title in the answer. When the user lists ingredients they have, prefer recipes with the biggest useful overlap and name important missing ingredients. Never invent recipe IDs and never claim a recipe, ingredient, quantity, time, allergen or diet property is in the catalog unless it is there. When nothing in the catalog fits, or the catalog is empty, still answer fully from your own culinary knowledge, say briefly that these are general ideas and not from the cookbook, and use an empty recommendations list.";
+        $rules[] = "GENERAL KNOWLEDGE. Techniques, substitutions, food safety, storage, pairing, seasonality and classic dishes from your culinary knowledge are welcome. Be correct and specific; if something is a matter of taste, say so. For food safety give safe values (for example core temperatures) instead of guesses.";
+        if ($focus !== null) {
+            $rules[] = 'CURRENT RECIPE. The user is viewing or cooking CURRENT RECIPE right now, so questions like "this", "it" or "the sauce" refer to it. Answer directly and practically: substitutions, scaling, techniques, timing, troubleshooting, what to do next, side dishes, storage, allergens. Use the recipe\'s real quantities and steps; say clearly when something is your suggestion rather than part of the recipe.';
+        }
+        $createRule = 'NEW DISHES AND LEFTOVERS. When the user names ingredients they still have, first look for catalog recipes that use them. If the user asks you to create or invent a dish, or nothing in the catalog or web results fits well, also create ONE practical, tasty home-cooking recipe in generatedRecipe with this shape: ' . $recipeSchema . '. Build it mainly from the user\'s ingredients; common pantry staples (salt, pepper, oil, butter, water, flour, sugar, onions, garlic, dried herbs and spices) may be added without asking. Any other ingredient the dish really needs goes into ingredients AND into missing. Ingredient lines are "quantity unit name" with metric units and these abbreviations: g, kg, ml, l, TL, EL, Prise, Stk., Zehe, Bund, Dose, Scheibe; "n. B." means to taste. Use realistic quantities for the servings, realistic minutes, difficulty as an integer 1 to 5, 4 to 8 clear steps without numbering, and timerMinutes only for steps with a real waiting time. In answer, introduce the dish in one or two sentences; do not repeat the full recipe there. Otherwise generatedRecipe is null.';
+        if ($create) {
+            $createRule .= ' The user explicitly asked for a new dish in this message: generatedRecipe is REQUIRED and must not be null.';
+        }
+        $rules[] = $createRule;
+        if ($web === null) {
+            $rules[] = 'WEB. No web search was made for this message: webRecommendations is an empty list. Do not mention websites or links.';
+        } elseif ($web === []) {
+            $rules[] = 'WEB. A web search was made but found no usable recipe pages: say so in one short sentence and answer from the cookbook and your knowledge. webRecommendations is an empty list.';
+        } else {
+            $rules[] = 'WEB. WEB RESULTS are real recipes found on the internet for this question, each identified by index. Recommend the fitting ones in webRecommendations by index with a one-sentence reason (for example which of the user\'s ingredients they use and what is missing), and refer to them by title in the answer. Never invent web recipes, URLs or sites and do not write URLs in the answer; the app shows the links.';
+        }
+        $rules[] = "STYLE. Write in {$languageName} only, in a warm, natural, personal tone like an experienced friend who cooks a lot; use the informal \"du\" in German. Use short paragraphs and '- ' bullet lines; bold a dish name with **double asterisks** if it helps; no headings, no tables. Usually 60 to 200 words; longer only when the user asks for detail.";
+        $rules[] = 'FORMAT. Return only one valid JSON object, no Markdown fences and no text around it, with exactly this shape: ' . $schema . '. recommendations has at most 6 entries with recipeId values from the catalog, or is empty. All text values are written in ' . $languageName . '.';
+        if ($retry) {
+            $rules[] = 'IMPORTANT: your previous reply to this message was only a short announcement without content. Now give the complete, concrete answer right away.';
+        }
+
+        $numbered = '';
+        foreach ($rules as $i => $rule) {
+            $numbered .= ($i + 1) . '. ' . $rule . "\n";
+        }
+
+        $example = $languageName === 'German'
+            ? '{"answer":"Für einen gemütlichen Sonntag passt etwas, das in Ruhe im Ofen schmort:\n- **Rinderschmorbraten mit Rotkohl**: zart nach 2,5 Stunden im Ofen, der Duft allein macht schon Sonntag.\n- **Ofenhähnchen mit Wurzelgemüse**: wenig Arbeit, alles gart auf einem Blech.\n- **Käsespätzle mit Röstzwiebeln**: herzhaft und in 40 Minuten fertig.\nAus deinem Kochbuch passt außerdem die Kürbissuppe gut als Vorspeise. Soll ich dir zu einem der Gerichte ein komplettes Rezept erstellen?","recommendations":[{"recipeId":12,"reason":"Cremige Vorspeise, gut vorzubereiten."}],"webRecommendations":[],"generatedRecipe":null}'
+            : '{"answer":"For a cosy Sunday, go for something that braises slowly in the oven:\n- **Beef pot roast with red cabbage**: tender after 2.5 hours, and the smell alone makes it feel like Sunday.\n- **Roast chicken with root vegetables**: little work, everything cooks on one tray.\n- **Cheese spaetzle with crispy onions**: hearty and ready in 40 minutes.\nFrom your cookbook, the pumpkin soup would make a nice starter. Shall I create a full recipe for one of these?","recommendations":[{"recipeId":12,"reason":"Creamy starter that can be made ahead."}],"webRecommendations":[],"generatedRecipe":null}';
+
+        $catalog = $recipes === [] ? '(the cookbook is still empty)' : json_encode($recipes, $flags);
         $conversation = '';
         foreach (array_slice($history, -8) as $turn) {
             $role = ($turn['role'] ?? '') === 'assistant' ? 'ASSISTANT' : 'USER';
             $conversation .= $role . ': ' . mb_substr(trim((string)($turn['text'] ?? '')), 0, 1500) . "\n";
         }
-        $focusBlock = '';
-        $focusRule = '';
+
+        $prompt = "You are the kitchen assistant of CookNest, a personal cookbook app: an experienced, friendly home cook who helps the user decide what to cook and how to cook it.\n\nRULES\n{$numbered}\nEXAMPLE of a good reply to \"Ideas for a cosy Sunday dinner\" (the recipeId is only illustrative; use real catalog IDs):\n{$example}\n\nRECIPE CATALOG (the user's own recipes):\n{$catalog}";
         if ($focus !== null) {
-            $focusBlock = "\n\nCURRENT RECIPE (the user is viewing or cooking this right now):\n" . json_encode($focus, $flags);
-            $focusRule = ' The user is working with CURRENT RECIPE: answer questions about it directly and practically (substitutions, scaling, techniques, timing, troubleshooting, what to do next, side dishes, storage, allergens). For substitutions and general cooking knowledge you may use reliable culinary knowledge beyond the catalog, but say clearly when something is a suggestion rather than part of the recipe.';
+            $prompt .= "\n\nCURRENT RECIPE:\n" . json_encode($focus, $flags);
         }
-        $createRule = ' LEFTOVERS AND NEW DISHES: when the user tells you which ingredients they still have and wants to know what to cook, first look for catalog recipes that use them. If the user asks you to create or invent a dish, or no catalog or web recipe fits well, also create ONE practical, tasty home-cooking recipe in generatedRecipe with this shape: ' . $recipeSchema . '. Build it mainly from the ingredients the user has; you may add common pantry staples (salt, pepper, oil, butter, water, flour, sugar, onions, garlic, dried herbs and spices) without asking. Any other ingredient the dish really needs goes into the ingredient list AND into missing. Write ingredient lines as "quantity unit name" with metric units and these unit abbreviations: g, kg, ml, l, TL, EL, Prise, Stk., Zehe, Bund, Dose, Scheibe; use "n. B." for to taste. Give realistic minutes, difficulty as an integer 1 to 5, step texts without numbering and timerMinutes only for steps with a clear waiting time. Mention the created dish briefly in answer. Otherwise set generatedRecipe to null.';
-        if ($create) {
-            $createRule .= ' The user explicitly asked for a new dish in this message: generatedRecipe is REQUIRED.';
+        if ($web !== null && $web !== []) {
+            $prompt .= "\n\nWEB RESULTS:\n" . json_encode($web, $flags);
         }
-        $webBlock = '';
-        $webRule = ' webRecommendations must be an empty list.';
-        if ($web !== null) {
-            if ($web === []) {
-                $webRule = ' A web search was made for this question but found no usable recipe pages: say so briefly if relevant. webRecommendations must be an empty list.';
-            } else {
-                $webBlock = "\n\nWEB RESULTS (recipes found on the internet for this question; index identifies each one):\n" . json_encode($web, $flags);
-                $webRule = ' WEB RESULTS contains real recipes found on the internet. Recommend the ones that fit the question in webRecommendations by their index, with a short reason (for example which of the user\'s ingredients they use and what is missing). Never invent web recipes, URLs or sites, and do not repeat URLs in answer; the app shows the links.';
-            }
+        if ($conversation !== '') {
+            $prompt .= "\n\nPREVIOUS CONVERSATION (oldest first; continue it naturally and do not repeat earlier suggestions unless asked):\n" . $conversation;
         }
-        $previous = $conversation !== '' ? "\n\nPREVIOUS CONVERSATION:\n" . $conversation : '';
-        return "You are CookNest's friendly kitchen assistant, an experienced home cook who helps the user decide what to cook and how to cook it. Use the supplied recipe catalog to recommend the user's own recipes; never claim that a recipe, ingredient, quantity, allergen, time, or dietary property exists in the catalog unless it is present. When the user lists ingredients they have, recommend recipes with the greatest useful overlap and mention important missing ingredients. General cooking advice (techniques, substitutions, food safety, pairing) is welcome and may draw on common culinary knowledge.{$focusRule}{$createRule}{$webRule} Do not invent recipe IDs. Keep the answer concise and warm, use short paragraphs or simple '- ' bullet lines, no Markdown headings. Answer, and write any generated recipe, in the language with code {$language}. Return only valid JSON without Markdown fences using exactly this shape: {$schema}. Include at most 6 recommendations and only recipeId values from the catalog; use an empty list when none fit.{$previous}\n\nUSER QUESTION:\n{$question}{$focusBlock}{$webBlock}\n\nRECIPE CATALOG:\n{$catalog}";
+        return $prompt . "\n\nUSER MESSAGE:\n{$question}\n\nReply now with the JSON object, writing in {$languageName}.";
+    }
+
+    private function languageName(string $language): string {
+        $code = strtolower(substr(trim($language), 0, 2));
+        return match ($code) {
+            'de' => 'German',
+            'en' => 'English',
+            'fr' => 'French',
+            'es' => 'Spanish',
+            'nl' => 'Dutch',
+            default => $language !== '' ? 'the language with code ' . $language : 'German',
+        };
     }
 
     /** @param array<string, mixed> $recipe */

@@ -8,6 +8,7 @@ use OCA\CookNest\Exception\ImportException;
 use OCA\CookNest\Exception\CookNestException;
 use OCA\CookNest\Service\ErrorMessages;
 use OCA\CookNest\Service\SettingsService;
+use Psr\Log\LoggerInterface;
 
 final class AiProviderRegistry {
     /** @var list<AiProviderInterface> */
@@ -20,6 +21,7 @@ final class AiProviderRegistry {
         GeminiProvider $gemini,
         private SettingsService $settings,
         private ErrorMessages $errors,
+        private LoggerInterface $logger,
     ) {
         $this->providers = [$nextcloud, $openAi, $anthropic, $gemini];
     }
@@ -114,12 +116,45 @@ final class AiProviderRegistry {
         }
         $config['userId'] = $userId;
         $config['assistant'] = ['question' => $question, 'recipes' => $recipes, 'history' => $history, 'focus' => $focus, 'web' => $extra['web'] ?? null, 'create' => (bool)($extra['create'] ?? false)];
+        // The configured temperature is tuned for exact recipe extraction (0.1 by default).
+        // Conversation needs some freedom, otherwise small models give flat or empty answers.
+        $config['temperature'] = max(0.6, (float)str_replace(',', '.', (string)($config['temperature'] ?? 0.1)));
         foreach ($this->providers as $provider) {
             if ($provider->supports($providerId)) {
-                return $this->run($provider, $config, '', $language);
+                $result = $this->run($provider, $config, '', $language);
+                if ($this->isThinAnswer($result, $question)) {
+                    // Small local models sometimes reply with a mere announcement
+                    // ("Let's see what we can do"). One retry with a reminder fixes that.
+                    $config['assistant']['retry'] = true;
+                    try {
+                        $second = $this->run($provider, $config, '', $language);
+                        if (!$this->isThinAnswer($second, $question) || mb_strlen(trim((string)($second['answer'] ?? ''))) > mb_strlen(trim((string)($result['answer'] ?? '')))) {
+                            $result = $second;
+                        }
+                    } catch (\Throwable $e) {
+                        $this->logger->info('CookNest assistant retry failed: ' . $e->getMessage(), ['app' => 'cooknest']);
+                    }
+                }
+                return $result;
             }
         }
         throw (new ImportException('Unsupported AI provider: %s'))->withParams([$providerId]);
+    }
+
+    /** @param array<string, mixed> $result */
+    private function isThinAnswer(array $result, string $question): bool {
+        if (mb_strlen(trim($question)) < 15) {
+            return false; // "danke", "ok" and similar deserve a short reply
+        }
+        foreach (['recommendations', 'webRecommendations'] as $key) {
+            if (is_array($result[$key] ?? null) && $result[$key] !== []) {
+                return false;
+            }
+        }
+        if (is_array($result['generatedRecipe'] ?? null)) {
+            return false;
+        }
+        return mb_strlen(trim((string)($result['answer'] ?? ''))) < 140;
     }
 
     /**
